@@ -9,6 +9,28 @@ Goal: **same inputs → same outputs, byte for byte, on every run.** The way the
 functional core (pure functions over immutable values) wrapped in a thin imperative
 shell (all I/O and effects). Target Python 3.11+.
 
+## 0. Fit the work to the request
+
+These rules make code reproducible. They're not a reason to rebuild what the user has.
+Match the size of the change to the size of the request:
+
+- **Keep the shape the user has.** One file stays one file (a uv script with inline
+  metadata) unless the user asks for a package, or the code truly needs several modules
+  and a test suite. "Clean this up" means fixing the problems in place, not a new
+  architecture.
+- **Add no new surface the task doesn't need:** no new settings layers, environment
+  variables, CLI flags or dependencies. Use pydantic where external data is parsed. Use
+  pydantic-settings only when there are real settings to load.
+- **Remove dead behavior instead of preserving it.** Code that can never take effect (a
+  branch whose condition is never true, a promo that never fires) gets deleted, and you
+  say so. Keep nondeterminism that is live and intended, but make it a seeded parameter.
+- **Scale the verification.** Always run ruff, ty, `check_fp.py` and a determinism check
+  (they're cheap and they catch real bugs). Add a test suite for projects, or when the
+  user asks. A quick script doesn't need one.
+- **Report every change to the output.** List what the user will see differently:
+  format, rounding, ids, field names, ordering, removed fields. They may have code
+  reading the old output.
+
 ## 1. Running Python: always uv
 
 All Python runs through Astral's **uv**: interpreters, environments, dependencies, execution.
@@ -29,6 +51,7 @@ Decide first whether the code is a **script** or a **project**:
 | What | One self-contained `.py` file: a tool, an automation, a one-off task | A package: several modules, tests, reused or deployed |
 | Dependencies | PEP 723 inline metadata in the file (`# /// script`) | `pyproject.toml` + `uv.lock` |
 | Create | `uv init --script tool.py --python 3.13` | `uv init --package name`, then `uv python pin 3.13` |
+| Pin the interpreter | `requires-python = "==3.13.*"` in the script block (`uv init --script` writes `>=3.13`, which is only a lower bound) | `uv python pin 3.13` → `.python-version` |
 | Add a dependency | `uv add --script tool.py httpx` | `uv add httpx` / `uv add --dev pytest` |
 | Lock (reproducible) | `uv lock --script tool.py` → commit `tool.py.lock` | `uv lock` → commit `uv.lock` + `.python-version` |
 | Run | `uv run tool.py` (or `./tool.py` with the shebang below) | `uv run python -m name`, `uv run name`, `uv run pytest` |
@@ -78,8 +101,13 @@ Use the standard library where it does the job (`dataclasses`, `itertools`, `fun
   world, validates it into models, calls the core, writes results. Keep it thin.
 - Shell modules live in `<pkg>/shell/`, `__main__.py`, or `cli.py`. They're listed in
   `[tool.fp].shell` and ruff's per-file-ignores. A one-off shell file can be marked with a
-  `# fp: shell` comment. The shell is exempt from the effect rules, **never** from
-  the ordering rules.
+  `# fp: shell` comment on its own line near the top. The shell is exempt from the effect
+  rules (clock, entropy, env, I/O), **never** from the ordering rules.
+- **In a script** the core and the shell share one file. `main()` and the
+  `if __name__ == "__main__":` block count as shell automatically. Mark any other function
+  that reads or writes the world with a trailing comment on its `def` line:
+  `def load_documents(root: Path) -> tuple[Document, ...]:  # fp: shell`. Keep these few and
+  thin. They read, validate and write; they don't compute.
 - Dependency direction: the shell imports the core. The core never imports the shell.
 
 ## 4. Data
@@ -180,7 +208,7 @@ Never use `default_factory=datetime.now` / `uuid4` in models. Pass those values 
 4. For anything that produces output, verify determinism:
    `uv run <skill-dir>/scripts/check_determinism.py --runs 3 --output out/ -- uv run python -m pkg`
    (for a script: `... -- uv run tool.py`)
-5. Tests: pure functions get plain input/output tests and hypothesis property tests
+5. Tests (for projects, or when asked; see section 0): pure functions get plain input/output tests and hypothesis property tests
    (e.g. "the result doesn't depend on input order"). Load a hypothesis profile with
    `derandomize=True` so test runs are reproducible. If you need mocks, the function isn't
    pure: move the effect to the shell.
@@ -207,6 +235,7 @@ These cover what ruff and ty don't. Configured via `[tool.fp]` in pyproject.toml
 | FP006 | dataclass or pydantic model not frozen |
 | FP007 | class inheritance (exceptions, Enum, NamedTuple, Protocol, pydantic bases, `allowed-bases` OK) |
 | FP008 | `list`/`dict`/`set` field types |
+| FP009 | I/O outside the shell: `open`, `print`, `Path.read_text`/`write_text`/`exists`/..., `os`/`shutil`/`subprocess`, `sys.stdout`, HTTP clients (shell exempt) |
 | DT001 | unseeded or global randomness |
 | DT002 | wall clock, including `default_factory=datetime.now` (shell exempt) |
 | DT003 | uuid1/uuid4, `secrets`, `os.urandom` (shell exempt) |

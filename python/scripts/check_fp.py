@@ -11,9 +11,12 @@ Usage:
 Exit codes: 0 clean, 1 violations found, 2 usage or parse error.
 
 Suppress one line:   x = time.time()  # fp: allow[DT002] reason why
-Mark a shell module: a "# fp: shell" comment within the first 10 lines, or list
-                     it in [tool.fp].shell in pyproject.toml
-                     (exempts DT002, DT003, DT009).
+Mark a shell module: a "# fp: shell" comment on its own line within the first 10
+                     lines, or list it in [tool.fp].shell in pyproject.toml
+                     (exempts DT002, DT003, DT009, FP009).
+Mark a shell function (scripts, where core and shell share a file): a trailing
+                     "# fp: shell" comment on its def line. main() and the
+                     `if __name__ == "__main__":` block are shell automatically.
 
 Config (pyproject.toml, found by walking up from each file):
     [tool.fp]
@@ -46,6 +49,8 @@ RULES: dict[str, str] = {
     "FP006": "record type not frozen (@dataclass(frozen=True) / pydantic ConfigDict(frozen=True))",
     "FP007": "class inheritance; use composition or a tagged union",
     "FP008": "mutable field type in a class; use tuple/frozenset/Mapping",
+    "FP009": "I/O in the core; do it in the shell (main, a shell module, or a def marked "
+             "'# fp: shell') and pass the data in",
     "DT001": "unseeded or global randomness; pass a seeded random.Random",
     "DT002": "wall-clock read; pass `now` in from the shell",
     "DT003": "nondeterministic id/entropy source; derive ids or pass them in",
@@ -55,7 +60,7 @@ RULES: dict[str, str] = {
     "DT007": "completion-order concurrency; use map() to keep input order",
     "DT009": "environment access; read it in the shell and pass a Config",
 }
-SHELL_EXEMPT = frozenset({"DT002", "DT003", "DT009"})
+SHELL_EXEMPT = frozenset({"DT002", "DT003", "DT009", "FP009"})
 
 MUTATORS = frozenset({
     "append", "extend", "insert", "remove", "pop", "clear", "sort", "reverse",
@@ -116,6 +121,23 @@ UNORDERED_CALLS = frozenset({"as_completed", "imap_unordered"})
 ENV_NAMES = frozenset({"os.environ", "os.environb", "os.getenv", "os.getenvb",
                        "os.putenv", "os.unsetenv"})
 
+IO_CALLS = frozenset({
+    "open", "print", "input", "io.open",
+    "os.listdir", "os.scandir", "os.walk", "os.remove", "os.unlink", "os.mkdir",
+    "os.makedirs", "os.rename", "os.replace", "os.stat", "os.system", "os.popen",
+    "os.path.exists", "os.path.isfile", "os.path.isdir", "os.path.getsize",
+    "os.path.getmtime", "glob.glob", "glob.iglob",
+    "json.load", "json.dump", "pickle.load", "pickle.dump", "tomllib.load",
+    "csv.reader", "csv.writer", "csv.DictReader", "csv.DictWriter",
+    "sqlite3.connect", "socket.socket", "socket.create_connection",
+})
+IO_PREFIXES = ("sys.stdout.", "sys.stderr.", "sys.stdin.", "subprocess.", "shutil.",
+               "urllib.request.", "requests.", "httpx.", "aiohttp.")
+IO_METHODS = frozenset({
+    "read_text", "write_text", "read_bytes", "write_bytes", "open", "iterdir", "rglob",
+    "mkdir", "rmdir", "unlink", "touch", "exists", "is_file", "is_dir", "stat",
+})
+
 ALLOW_RE = re.compile(r"#\s*fp:\s*allow\[([A-Z0-9_,\s]+)\]\s*(.*)$")
 SHELL_RE = re.compile(r"#\s*fp:\s*shell\b")
 
@@ -137,11 +159,13 @@ class Directives:
     is_shell: bool
     allows: dict[int, frozenset[str]]  # line -> rules
     bad_allows: tuple[int, ...]  # lines with allow but no reason
+    shell_fn_lines: frozenset[int] = frozenset()  # lines with a trailing "# fp: shell"
 
 
 def parse_directives(source: str) -> Directives:
     allows: dict[int, frozenset[str]] = {}
     bad: list[int] = []
+    shell_fn_lines: set[int] = set()
     is_shell = False
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
@@ -151,15 +175,19 @@ def parse_directives(source: str) -> Directives:
         if tok.type != tokenize.COMMENT:
             continue
         line = tok.start[0]
-        if line <= 10 and SHELL_RE.search(tok.string):
-            is_shell = True
+        if SHELL_RE.search(tok.string):
+            standalone = tok.line[: tok.start[1]].strip() == ""
+            if standalone and line <= 10:
+                is_shell = True
+            elif not standalone:
+                shell_fn_lines.add(line)
         m = ALLOW_RE.search(tok.string)
         if m:
             rules = frozenset(r.strip() for r in m.group(1).split(",") if r.strip())
             allows[line] = rules
             if not m.group(2).strip():
                 bad.append(line)
-    return Directives(is_shell, allows, tuple(bad))
+    return Directives(is_shell, allows, tuple(bad), frozenset(shell_fn_lines))
 
 
 @dataclass(frozen=True, slots=True)
@@ -279,10 +307,11 @@ class Checker(ast.NodeVisitor):
         self.aliases: dict[str, str] = {}
         self.parents: dict[ast.AST, ast.AST] = {}
         self.scopes: list[Scope] = [Scope(None, False, set(), set())]
+        self.shell_depth = 0  # > 0 inside main(), a '# fp: shell' def, or the __main__ block
 
     # -- reporting
     def report(self, node: ast.AST, rule: str, detail: str = "") -> None:
-        if self.d.is_shell and rule in SHELL_EXEMPT:
+        if (self.d.is_shell or self.shell_depth > 0) and rule in SHELL_EXEMPT:
             return
         line = getattr(node, "lineno", 1)
         # a suppression anywhere on the enclosing simple statement counts, so
@@ -406,9 +435,26 @@ class Checker(ast.NodeVisitor):
                 for t in targets:
                     params -= set(assigned_names(t))
         in_class = isinstance(self.parents.get(node), ast.ClassDef)
+        header = range(min([node.lineno] + [d.lineno for d in node.decorator_list]),
+                       node.body[0].lineno)
+        is_shell_fn = (node.name == "main" and not in_class) or any(
+            ln in self.d.shell_fn_lines for ln in header)
+        self.shell_depth += is_shell_fn
         self.scopes.append(Scope(node.name, in_class, params, set_names))
         self.generic_visit(node)
         self.scopes.pop()
+        self.shell_depth -= is_shell_fn
+
+    def visit_If(self, node: ast.If) -> None:
+        t = node.test
+        is_main_block = (
+            isinstance(t, ast.Compare) and isinstance(t.left, ast.Name)
+            and t.left.id == "__name__" and len(t.comparators) == 1
+            and isinstance(t.comparators[0], ast.Constant)
+            and t.comparators[0].value == "__main__")
+        self.shell_depth += is_main_block
+        self.generic_visit(node)
+        self.shell_depth -= is_main_block
 
     visit_AsyncFunctionDef = visit_FunctionDef  # type: ignore[assignment]
 
@@ -651,6 +697,13 @@ class Checker(ast.NodeVisitor):
         if isinstance(func, ast.Attribute) and func.attr in ("join", "extend", "writelines") and node.args:
             self.check_set_iter(node.args[0])
 
+        # FP009 I/O outside the shell
+        if q in IO_CALLS or q.startswith(IO_PREFIXES):
+            self.report(node, "FP009", q)
+        elif isinstance(func, ast.Attribute) and func.attr in IO_METHODS and not q.startswith(
+                ("os.path.", "glob.", "fnmatch.", "re.", "zipfile.", "tarfile.")):
+            self.report(node, "FP009", f".{func.attr}()")
+
         # DT006
         if q in ("hash", "id") and len(node.args) == 1 and self.scope.func != "__hash__":
             self.report(node, "DT006", q)
@@ -670,7 +723,7 @@ def check_source(source: str, path: str = "<string>", config: Config | None = No
     cfg = config or Config()
     d = parse_directives(source)
     if not d.is_shell and cfg.shell and path != "<string>" and cfg.matches(Path(path), cfg.shell):
-        d = Directives(True, d.allows, d.bad_allows)
+        d = Directives(True, d.allows, d.bad_allows, d.shell_fn_lines)
     tree = ast.parse(source, filename=path)
     found = Checker(path, d, cfg.allowed_bases).run(tree)
     return [v for v in found if v.rule not in cfg.ignore]

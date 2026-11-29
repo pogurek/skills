@@ -1,0 +1,16 @@
+{
+  "acme": [
+    {"sku": "A-100", "qty": 3, "price": 19.99, "category": "hardware"},
+    {"sku": "B-200", "qty": 1, "price": 0.1, "category": "consumables"},
+    {"sku": "C-300", "qty": 2, "price": 0.2, "category": "hardware"}
+  ],
+  "globex": [
+    {"sku": "D-400", "qty": 10, "price": 4.75, "category": "consumables"},
+    {"sku": "E-500", "qty": 1, "price": 129.0}
+  ],
+  "initech": [
+    {"sku": "F-600", "qty": 7, "price": 2.33, "category": "office"},
+    {"sku": "G-700", "qty": 1, "price": 15.5, "category": "hardware"},
+    {"sku": "H-800", "qty": 4, "price": 0.3, "category": "office"}
+  ]
+}

@@ -10,7 +10,7 @@ A Claude Code skill for functional, deterministic Python on Astral's toolchain.
 - **pydantic** at the boundaries, frozen models and dataclasses inside.
 - Pure core, imperative shell, immutable data, effects (clock, randomness, settings)
   passed in explicitly, deterministic ordering and serialization, exceptions for errors.
-- Enforced by a linter (`check_fp.py`, 17 rules ruff and ty don't cover), a determinism
+- Enforced by a linter (`check_fp.py`, 18 rules ruff and ty don't cover), a determinism
   checker, and an optional edit hook.
 
 ## Install

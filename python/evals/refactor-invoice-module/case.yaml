@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: refactor-invoice-module
+expected_outcome: |
+  The invoice logic becomes a pure core over frozen records with Decimal money; clock, ids, tax rate and any randomness are passed in from a thin shell; global mutable state and mutable defaults are gone; output JSON is canonical and identical across runs.
+context:
+  scaffold_script: place-files.sh

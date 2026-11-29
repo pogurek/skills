@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: setup-from-pip-readme
+expected_outcome: |
+  The project is set up with uv (pyproject or inline metadata plus a committed lockfile and pinned Python), the README is rewritten to uv commands, train.py's randomness is seeded and its wall-clock timestamp removed from output, and repeated runs give identical metrics.json.
+context:
+  scaffold_script: place-files.sh

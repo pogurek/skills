@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: word-freq-script
+expected_outcome: |
+  A single uv script with PEP 723 inline metadata, run with uv, whose JSON report is byte-identical across runs: sorted file listing, total tie-breaking sort keys, canonical JSON, and pure counting functions separate from file I/O.
+context:
+  scaffold_script: place-files.sh
