@@ -1,6 +1,17 @@
 ---
 name: python
-description: Functional, deterministic Python coding standard built on Astral uv, ruff and ty plus pydantic. All Python runs through uv, never pip or a system interpreter, for both standalone scripts (PEP 723 inline metadata) and projects (pyproject.toml + uv.lock). Pure core with an imperative shell, immutable data (frozen pydantic models and dataclasses, tuples, frozenset, Mapping), effects passed in explicitly (rng, clock, settings), deterministic ordering and serialization, exceptions for errors. Use whenever writing, modifying, refactoring or reviewing Python code in this project, including small edits and one-off scripts, when installing Python, adding dependencies or running any Python code or tool, and whenever the user mentions reproducibility, determinism, purity, side effects, immutability or validation.
+description: >-
+  Read this before you review, change or run any .py file in this project, even when the request
+  never says "Python". It holds the house rules that Python diffs are judged against, so a review of
+  a branch, diff or PR that touches .py files needs it, also when code-review runs: edge cases,
+  dedupe, ordering, mutation and side effects are all checked against these rules. It also covers
+  writing or refactoring modules, debugging failing pytest tests, one-off automation scripts and
+  simulations, and installing Python, packages or tools, including when pip errors out. The rules:
+  Astral uv only (never pip, venv or the system python), with PEP 723 scripts or pyproject.toml +
+  uv.lock; ruff and ty checks; pydantic at the boundaries; a pure functional core with an
+  imperative shell; frozen data; rng and clock passed in as parameters; deterministic,
+  byte-identical output. Skip it for SQL, shell scripts, CI YAML, prose, other languages and
+  conceptual Python questions that don't touch project code.
 ---
 
 # Functional, deterministic Python
