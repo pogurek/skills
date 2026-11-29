@@ -1,11 +1,35 @@
-# Claude Code skills
+# skills
 
-| Skill | Description |
+My personal set of [Claude Code](https://code.claude.com/docs) skills: the coding
+standards and workflows I want Claude to follow in my projects. They're opinionated and
+tuned to how I work. You're welcome to use or adapt them.
+
+## Skills
+
+| Skill | What it does |
 |---|---|
-| [fp-python](fp-python/) | Functional, deterministic Python on uv/ruff/ty with pydantic. Pure core, imperative shell, immutable data, enforced by a linter and an edit hook. |
+| [python](python/) | Functional, deterministic Python. All Python, scripts and projects, runs through Astral uv, never pip or a system interpreter. ruff + ty for static analysis, pydantic at the boundaries. Pure core / imperative shell and immutable data, enforced by a linter and an edit hook. |
 
-Install a skill into a project:
+## Using a skill
 
-    mkdir -p .claude/skills && cp -r fp-python .claude/skills/
+Each skill is a folder with a `SKILL.md`. Copy it into a project, or into your user
+skills directory:
 
-or for all projects: `cp -r fp-python ~/.claude/skills/`.
+```bash
+git clone https://github.com/pogurek/skills.git
+```
+
+```bash
+mkdir -p .claude/skills && cp -r skills/python .claude/skills/
+```
+
+```bash
+mkdir -p ~/.claude/skills && cp -r skills/python ~/.claude/skills/
+```
+
+Claude loads a skill automatically when a task matches its description. Each skill's own
+README covers any extra setup (config templates, hooks).
+
+## License
+
+[MIT](LICENSE)

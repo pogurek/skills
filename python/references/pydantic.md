@@ -20,7 +20,7 @@ class FrozenModel(BaseModel):
     )
 ```
 
-The template already sets `allowed-bases = ["FrozenModel"]` in `[tool.fp-python]`, so
+The template already sets `allowed-bases = ["FrozenModel"]` in `[tool.fp]`, so
 subclasses in other modules pass FP006/FP007. If you rename the base, update it there. Inheriting from the one shared base is the only model
 inheritance allowed. Don't build deeper model hierarchies.
 

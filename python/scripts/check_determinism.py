@@ -1,5 +1,8 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
 # fp: shell
+# /// script
+# requires-python = ">=3.11"
+# ///
 """check_determinism.py - run a command several times and compare outputs.
 
 Each run gets a different PYTHONHASHSEED (1, 2, 3, ...), which exposes set

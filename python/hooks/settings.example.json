@@ -6,8 +6,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$CLAUDE_PROJECT_DIR/.claude/skills/fp-python/scripts/hook_check.py\"",
-            "timeout": 30
+            "command": "uv run --script \"$CLAUDE_PROJECT_DIR/.claude/skills/python/scripts/hook_check.py\"",
+            "timeout": 180
           }
         ]
       }

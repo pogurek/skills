@@ -4,6 +4,60 @@ Always go through uv. It pins the interpreter, resolves and locks dependencies, 
 tools inside the project environment. Reproducible environments are the first layer of
 determinism.
 
+## Interpreters
+
+```bash
+uv python install 3.13         # uv-managed CPython, no system packages needed
+uv python list                 # what's installed / available
+```
+
+`~/.config/uv/uv.toml`:
+
+```toml
+python-preference = "only-managed"   # never fall back to /usr/bin/python3
+```
+
+Never install Python with apt, brew, the python.org installer or pyenv for project
+work, and never `pip install` into any interpreter.
+
+## Scripts
+
+A script is one self-contained `.py` file. Its dependencies live inside it (PEP 723).
+
+```bash
+uv init --script tool.py --python 3.13   # creates the # /// script block
+uv add --script tool.py httpx            # adds to the block
+uv lock --script tool.py                 # writes tool.py.lock (commit it)
+uv run tool.py                           # isolated, cached environment
+```
+
+```python
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.13"
+# dependencies = [
+#     "httpx>=0.28",
+# ]
+# [tool.uv]
+# exclude-newer = "2026-11-01T00:00:00Z"   # optional: resolve as of this date
+# ///
+"""What the script does."""
+```
+
+- `chmod +x tool.py` once the shebang is in place, then run `./tool.py`.
+- Reproducibility: either commit `tool.py.lock`, or set `exclude-newer`. Both pin
+  what gets resolved.
+- Static analysis for scripts (no project environment):
+  ```bash
+  uvx ruff format tool.py
+  uvx ruff check --fix tool.py
+  uv sync --script tool.py
+  uvx ty check --python "$(uv python find --script tool.py)" tool.py
+  ```
+  Without `--python`, ty can't see the inline dependencies and reports them as unresolved.
+- When a script needs tests, multiple modules, or is imported elsewhere, convert it
+  into a project (`uv init --package`, move the dependencies to `pyproject.toml`).
+
 ## New project
 
 ```bash
@@ -56,10 +110,15 @@ Set `[project.scripts] myapp = "myapp.__main__:main"`.
 | Types | `uv run ty check` |
 | fp rules | `uv run <skill>/scripts/check_fp.py src` |
 | One-off tool | `uvx <tool>` (not added to the project) |
-| Standalone script with deps | `uv add --script s.py httpx`, then `uv run s.py` |
+| Temporary dependency for one command | `uv run --with rich python -c "..."` |
+| REPL | `uv run python` |
+| Standalone script | see "Scripts" above |
 
-Never use `pip install`, `source .venv/bin/activate`, or a bare `python` / `pytest`. Always
-`uv run ...`, so the locked environment is the one that runs.
+Never use `pip install`, `uv pip install`, `source .venv/bin/activate`, or a bare
+`python` / `python3` / `pytest`. Always `uv run ...`, so the locked environment is the one
+that runs. If a README says `pip install -r requirements.txt`, the uv equivalent is
+`uv add -r requirements.txt` in a project, or listing the packages in a script's inline
+block.
 
 ## ruff
 
@@ -68,7 +127,7 @@ Never use `pip install`, `source .venv/bin/activate`, or a bare `python` / `pyte
   T20 (no print outside the shell), BLE (no blind except outside the shell), FBT
   (keyword-only booleans), ANN (full annotations so ty can do its job).
 - Suppress with a reason: `x = foo()  # noqa: PLW2901 - rebinding is intentional here`.
-- Keep `per-file-ignores` for the shell in sync with `[tool.fp-python].shell`.
+- Keep `per-file-ignores` for the shell in sync with `[tool.fp].shell`.
 
 ## ty
 
@@ -88,7 +147,7 @@ Never use `pip install`, `source .venv/bin/activate`, or a bare `python` / `pyte
 - run: uv run ruff format --check
 - run: uv run ruff check
 - run: uv run ty check
-- run: uv run .claude/skills/fp-python/scripts/check_fp.py src
+- run: uv run .claude/skills/python/scripts/check_fp.py src
 - run: uv run pytest
 ```
 
@@ -96,7 +155,9 @@ Never use `pip install`, `source .venv/bin/activate`, or a bare `python` / `pyte
 
 Merge `hooks/settings.example.json` into `.claude/settings.json`. After every
 Edit/Write of a `.py` file, the hook runs ruff format, ruff check --fix, ty, and check_fp on
-that file and reports remaining problems back to Claude. `FP_HOOK_SKIP=ty` (comma-separated:
+that file and reports remaining problems back to Claude. Files in a project use the project's
+locked tools (`uv run`). Scripts and loose files use `uvx`, and for scripts ty gets the
+script's environment. `FP_HOOK_SKIP=ty` (comma-separated:
 format, ruff, ty, fp) skips steps.
 
 The hook **rewrites the file** (format and safe fixes). That's expected. Re-read the file

@@ -1,11 +1,11 @@
-# fp-python: tool configuration. Merge into your project's pyproject.toml.
+# python skill: tool configuration. Merge into your project's pyproject.toml.
 #
 # Shell modules (allowed to do I/O, read the clock, env, print) are listed
-# once in [tool.fp-python].shell and mirrored in ruff's per-file-ignores.
+# once in [tool.fp].shell and mirrored in ruff's per-file-ignores.
 # Convention: src/<pkg>/shell/** plus the entry points __main__.py / cli.py.
 # Globs are relative to the directory holding pyproject.toml; ** matches any depth.
 
-[tool.fp-python]
+[tool.fp]
 shell = ["**/shell/**", "**/__main__.py", "**/cli.py"]
 exclude = ["tests/**", "**/migrations/**"]
 ignore = []
@@ -47,7 +47,7 @@ ignore = [
     "PLR2004",       # magic values: too noisy
     "PLR0913",       # many args is normal when effects are passed explicitly
     "TRY003",        # messages in raise are fine
-    "S311",          # randomness: covered by fp-python DT001 with seeded-rng semantics
+    "S311",          # randomness: covered by the fp linter DT001 with seeded-rng semantics
 ]
 
 [tool.ruff.lint.per-file-ignores]

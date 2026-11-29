@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+#!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
 # ///
@@ -12,11 +12,11 @@ Exit codes: 0 clean, 1 violations found, 2 usage or parse error.
 
 Suppress one line:   x = time.time()  # fp: allow[DT002] reason why
 Mark a shell module: a "# fp: shell" comment within the first 10 lines, or list
-                     it in [tool.fp-python].shell in pyproject.toml
+                     it in [tool.fp].shell in pyproject.toml
                      (exempts DT002, DT003, DT009).
 
 Config (pyproject.toml, found by walking up from each file):
-    [tool.fp-python]
+    [tool.fp]
     shell = ["**/shell/**", "**/__main__.py"]   # globs, relative to pyproject dir
     exclude = ["tests/**"]
     ignore = ["FP007"]
@@ -191,7 +191,7 @@ _CONFIG_CACHE: dict[Path, Config] = {}
 
 
 def load_config(path: Path) -> Config:
-    """Config from the nearest pyproject.toml above path ([tool.fp-python])."""
+    """Config from the nearest pyproject.toml above path ([tool.fp])."""
     start = path.resolve()
     start = start if start.is_dir() else start.parent
     for d in (start, *start.parents):
@@ -203,7 +203,7 @@ def load_config(path: Path) -> Config:
                 data = tomllib.loads(pp.read_text(encoding="utf-8"))
             except (tomllib.TOMLDecodeError, UnicodeDecodeError):
                 data = {}
-            t = data.get("tool", {}).get("fp-python", {})
+            t = data.get("tool", {}).get("fp", {})
             cfg = Config(
                 root=d,
                 shell=tuple(t.get("shell", ())),

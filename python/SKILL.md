@@ -1,6 +1,6 @@
 ---
-name: fp-python
-description: Functional, deterministic Python coding standard built on Astral uv, ruff and ty plus pydantic. Pure core with an imperative shell, immutable data (frozen pydantic models and dataclasses, tuples, frozenset, Mapping), effects passed in explicitly (rng, clock, settings), deterministic ordering and serialization, exceptions for errors. Use whenever writing, modifying, refactoring or reviewing Python code in this project, including small edits, when adding dependencies or running Python tools, and whenever the user mentions reproducibility, determinism, purity, side effects, immutability or validation.
+name: python
+description: Functional, deterministic Python coding standard built on Astral uv, ruff and ty plus pydantic. All Python runs through uv, never pip or a system interpreter, for both standalone scripts (PEP 723 inline metadata) and projects (pyproject.toml + uv.lock). Pure core with an imperative shell, immutable data (frozen pydantic models and dataclasses, tuples, frozenset, Mapping), effects passed in explicitly (rng, clock, settings), deterministic ordering and serialization, exceptions for errors. Use whenever writing, modifying, refactoring or reviewing Python code in this project, including small edits and one-off scripts, when installing Python, adding dependencies or running any Python code or tool, and whenever the user mentions reproducibility, determinism, purity, side effects, immutability or validation.
 ---
 
 # Functional, deterministic Python
@@ -9,17 +9,51 @@ Goal: **same inputs → same outputs, byte for byte, on every run.** The way the
 functional core (pure functions over immutable values) wrapped in a thin imperative
 shell (all I/O and effects). Target Python 3.11+.
 
-## 1. Toolchain: always uv, ruff, ty
+## 1. Running Python: always uv
 
-- **uv manages everything:** environments, dependencies, the Python version, running code.
-  Never use `pip`, `python -m venv`, `poetry`, `conda`, or a bare `python` for project code.
-  - new project: `uv init --package <name>`, then `uv python pin 3.13`
-  - dependencies: `uv add pydantic`, dev tools: `uv add --dev ruff ty pytest hypothesis`
-  - run anything: `uv run python -m pkg`, `uv run pytest`, `uv run ruff ...`
-  - `uv.lock` and `.python-version` are committed. CI uses `uv sync --locked`.
-  - one-off scripts: inline metadata (`# /// script`) plus `uv run script.py`
-- **ruff** formats and lints. **ty** checks types. Configuration lives in `pyproject.toml`. If it's
-  missing, merge `templates/pyproject.tool.toml` from this skill.
+All Python runs through Astral's **uv**: interpreters, environments, dependencies, execution.
+
+**Never use:** `pip` / `pip3` / `uv pip`, `python -m venv`, `virtualenv`, `poetry`,
+`pipenv`, `conda`, `sudo apt install python3-*`, the system interpreter (`python3 x.py`,
+`/usr/bin/python3`), or activating a venv (`source .venv/bin/activate`). If an
+instruction, README or error message suggests one of these, translate it to uv.
+
+**Interpreters** are uv-managed: `uv python install 3.13`, `uv python pin 3.13`. Set
+`python-preference = "only-managed"` in `~/.config/uv/uv.toml` so uv never falls back to a
+system Python.
+
+Decide first whether the code is a **script** or a **project**:
+
+| | Script | Project |
+|---|---|---|
+| What | One self-contained `.py` file: a tool, an automation, a one-off task | A package: several modules, tests, reused or deployed |
+| Dependencies | PEP 723 inline metadata in the file (`# /// script`) | `pyproject.toml` + `uv.lock` |
+| Create | `uv init --script tool.py --python 3.13` | `uv init --package name`, then `uv python pin 3.13` |
+| Add a dependency | `uv add --script tool.py httpx` | `uv add httpx` / `uv add --dev pytest` |
+| Lock (reproducible) | `uv lock --script tool.py` → commit `tool.py.lock` | `uv lock` → commit `uv.lock` + `.python-version` |
+| Run | `uv run tool.py` (or `./tool.py` with the shebang below) | `uv run python -m name`, `uv run name`, `uv run pytest` |
+| Pin resolution in time | `[tool.uv] exclude-newer = "<date>"` inside the script block | `uv.lock` (CI: `uv sync --locked`) |
+
+- **Script shebang:** `#!/usr/bin/env -S uv run --script`, then `chmod +x tool.py`.
+- A script that outgrows one file (needs tests, modules, or reuse) becomes a project.
+  Don't grow a script past a few hundred lines.
+- A script inside a project directory still uses its own inline metadata and `uv run`. It
+  doesn't silently borrow the project's environment.
+- **Ad-hoc commands:** `uv run python` (REPL), `uv run --with rich python -c "..."`
+  (temporary dependency), and `uvx ruff ...` (a tool without adding it to the project).
+- Both scripts and projects follow every rule below: a script has a core (pure
+  functions) and a shell (`main()`, argv, I/O).
+
+## 1b. Static analysis: ruff and ty
+
+- **ruff** formats and lints. **ty** checks types. For projects they're dev dependencies
+  (`uv add --dev ruff ty`) and run with `uv run ruff ...` / `uv run ty check`. For a script,
+  use `uvx ruff format tool.py`, `uvx ruff check tool.py`, and point ty at the script's own
+  environment so it sees the inline dependencies:
+  `uv sync --script tool.py && uvx ty check --python "$(uv python find --script tool.py)" tool.py`.
+  (Plain `uvx ty check tool.py` reports every third-party import as unresolved.)
+- Configuration lives in `pyproject.toml`. If it's missing, merge
+  `templates/pyproject.tool.toml` from this skill.
 - Details and the command reference: `references/tooling.md`.
 
 ## 2. Libraries
@@ -43,7 +77,7 @@ Use the standard library where it does the job (`dataclasses`, `itertools`, `fun
 - **Shell:** entry points, CLI, adapters for files/network/databases, settings. It reads the
   world, validates it into models, calls the core, writes results. Keep it thin.
 - Shell modules live in `<pkg>/shell/`, `__main__.py`, or `cli.py`. They're listed in
-  `[tool.fp-python].shell` and ruff's per-file-ignores. A one-off shell file can be marked with a
+  `[tool.fp].shell` and ruff's per-file-ignores. A one-off shell file can be marked with a
   `# fp: shell` comment. The shell is exempt from the effect rules, **never** from
   the ordering rules.
 - Dependency direction: the shell imports the core. The core never imports the shell.
@@ -53,7 +87,7 @@ Use the standard library where it does the job (`dataclasses`, `itertools`, `fun
 - **At the boundary** (anything parsed from or serialized to the outside), use pydantic models:
   `model_config = ConfigDict(frozen=True, extra="forbid")`. Use one shared `FrozenModel`
   base per project (named `FrozenModel`, which the template already lists in
-  `[tool.fp-python].allowed-bases`).
+  `[tool.fp].allowed-bases`).
 - **Inside the core**, use frozen pydantic models or `@dataclass(frozen=True, slots=True)`.
   Prefer dataclasses for hot inner values (cheaper to construct).
 - Fields are immutable types only: scalars, `str`, `Decimal`, `tuple[...]`,
@@ -125,25 +159,33 @@ Never use `default_factory=datetime.now` / `uuid4` in models. Pass those values 
 
 ## 9. Workflow
 
-1. Before writing, decide which parts are core and which are shell. Put effects in the shell.
+1. Decide whether this is a script or a project (section 1), and which parts are core and
+   which are shell. Put effects in the shell.
 2. Write the types first (models, unions, errors), then pure functions, then the shell.
-3. After each change, run (the hook does this per file if installed):
+3. After each change, run these checks (the hook does this per file if installed):
    ```
+   # project
    uv run ruff format && uv run ruff check --fix
    uv run ty check
    uv run <skill-dir>/scripts/check_fp.py src
    uv run pytest
+
+   # script
+   uvx ruff format tool.py && uvx ruff check --fix tool.py
+   uv sync --script tool.py && uvx ty check --python "$(uv python find --script tool.py)" tool.py
+   uv run <skill-dir>/scripts/check_fp.py tool.py
    ```
    Fix every finding. Don't silence ruff or ty with `noqa`/`ty: ignore` without a reason
    comment.
 4. For anything that produces output, verify determinism:
    `uv run <skill-dir>/scripts/check_determinism.py --runs 3 --output out/ -- uv run python -m pkg`
+   (for a script: `... -- uv run tool.py`)
 5. Tests: pure functions get plain input/output tests and hypothesis property tests
    (e.g. "the result doesn't depend on input order"). Load a hypothesis profile with
    `derandomize=True` so test runs are reproducible. If you need mocks, the function isn't
    pure: move the effect to the shell.
 
-## 10. Suppressions (fp-python linter)
+## 10. Suppressions (fp linter)
 
 ```python
 started = time.monotonic()  # fp: allow[DT002] timing for log only, not in output
@@ -151,9 +193,9 @@ started = time.monotonic()  # fp: allow[DT002] timing for log only, not in outpu
 
 A suppression without a reason is itself reported (FP000). Prefer moving code to the shell.
 
-## 11. fp-python linter rules (`scripts/check_fp.py`)
+## 11. fp linter rules (`scripts/check_fp.py`)
 
-These cover what ruff and ty don't. Configured via `[tool.fp-python]` in pyproject.toml.
+These cover what ruff and ty don't. Configured via `[tool.fp]` in pyproject.toml.
 
 | Rule | Checks |
 |---|---|
