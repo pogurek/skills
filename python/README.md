@@ -28,6 +28,8 @@ Then, in a project:
 1. Merge `templates/pyproject.tool.toml` into `pyproject.toml`
    (`[tool.fp]`, `[tool.ruff]`, `[tool.ty]`, `[tool.pytest]`).
 2. `uv add --dev ruff ty pytest hypothesis`, and `uv add pydantic pydantic-settings` as needed.
+   Other pre-approved libraries (typer, httpx, rich, structlog, polars, tenacity, whenever,
+   and the dev tools) are listed in `SKILL.md`, section 2.
 3. Recommended: merge `hooks/settings.example.json` into `.claude/settings.json`.
    After every Edit/Write of a `.py` file, the hook runs ruff format, ruff check --fix,
    ty and the fp linter, and feeds remaining problems back to Claude. For a personal install,

@@ -99,7 +99,21 @@ Preferred, and pre-approved to add with `uv add`:
 |---|---|
 | Validating/parsing external data, schemas, serialization | **pydantic** (v2) |
 | Settings from env/files | **pydantic-settings** (shell only) |
+| CLI | **typer** (shell only: parse arguments, call the core) |
+| HTTP client | **httpx** (shell only; always set an explicit timeout) |
+| Terminal output (tables, progress) | **rich** (shell only) |
+| Logging | **structlog** (configured once in the shell; key-value events) |
+| Dataframes, tabular data | **polars** (expression API, no in-place mutation) |
+| Retries | **tenacity** (shell only, around the effect, never inside the core) |
+| Dates and times | **whenever** (typed, immutable, explicit time zones) |
 | Tests | **pytest**, **hypothesis** (property tests for pure functions) |
+| Snapshot tests of output | **syrupy** or **inline-snapshot** (dev) |
+| Faking HTTP in tests | **respx** (dev, pairs with httpx) |
+| Coverage | **pytest-cov** (dev) |
+
+Prefer these over the alternatives: typer over click/argparse, httpx over requests,
+polars over pandas (unless the user's code already uses pandas), whenever over
+arrow/pendulum/pytz, structlog over loguru.
 
 Use the standard library where it does the job (`dataclasses`, `itertools`, `functools`,
 `decimal`, `pathlib`). Before adding any other dependency, say why and ask the user.

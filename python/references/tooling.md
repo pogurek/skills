@@ -65,7 +65,7 @@ uv init --package myapp        # src/ layout, build backend, entry point
 cd myapp
 uv python pin 3.15             # writes .python-version (3.15 or newer)
 uv add pydantic pydantic-settings
-uv add --dev ruff ty pytest hypothesis
+uv add --dev ruff ty pytest hypothesis   # + pytest-cov, syrupy/inline-snapshot, respx as needed
 ```
 
 Then merge `templates/pyproject.tool.toml` (from this skill) into `pyproject.toml`
