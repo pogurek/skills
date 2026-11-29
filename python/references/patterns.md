@@ -99,7 +99,7 @@ Flatten it.
 
 ```python
 from dataclasses import dataclass
-from typing import assert_never  # Python 3.11+; on 3.10 use: raise AssertionError(s)
+from typing import assert_never
 
 
 @dataclass(frozen=True, slots=True)

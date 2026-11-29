@@ -7,7 +7,7 @@ determinism.
 ## Interpreters
 
 ```bash
-uv python install 3.13         # uv-managed CPython, no system packages needed
+uv python install 3.15         # uv-managed CPython 3.15+, no system packages needed
 uv python list                 # what's installed / available
 ```
 
@@ -25,7 +25,7 @@ work, and never `pip install` into any interpreter.
 A script is one self-contained `.py` file. Its dependencies live inside it (PEP 723).
 
 ```bash
-uv init --script tool.py --python 3.13   # creates the # /// script block
+uv init --script tool.py --python 3.15   # creates the # /// script block
 uv add --script tool.py httpx            # adds to the block
 uv lock --script tool.py                 # writes tool.py.lock (commit it)
 uv run tool.py                           # isolated, cached environment
@@ -34,7 +34,7 @@ uv run tool.py                           # isolated, cached environment
 ```python
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.13"
+# requires-python = "==3.15.*"
 # dependencies = [
 #     "httpx>=0.28",
 # ]
@@ -63,7 +63,7 @@ uv run tool.py                           # isolated, cached environment
 ```bash
 uv init --package myapp        # src/ layout, build backend, entry point
 cd myapp
-uv python pin 3.13             # writes .python-version
+uv python pin 3.15             # writes .python-version (3.15 or newer)
 uv add pydantic pydantic-settings
 uv add --dev ruff ty pytest hypothesis
 ```

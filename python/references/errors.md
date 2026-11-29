@@ -88,7 +88,7 @@ def validate_all(rows: Sequence[RawRow]) -> tuple[Row, ...]:
     return tuple(good)
 ```
 
-On Python 3.11+, `ExceptionGroup` is an alternative when callers need the
+`ExceptionGroup` is an alternative when callers need the
 individual exceptions.
 
 ## The shell

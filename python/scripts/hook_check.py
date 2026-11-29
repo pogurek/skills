@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # fp: shell
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # ///
 """hook_check.py - Claude Code PostToolUse hook for the python skill.
 

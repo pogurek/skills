@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # fp: shell
 # /// script
-# requires-python = ">=3.11"
+# requires-python = ">=3.15"
 # ///
 """check_determinism.py - run a command several times and compare outputs.
 

@@ -18,7 +18,8 @@ description: >-
 
 Goal: **same inputs → same outputs, byte for byte, on every run.** The way there is a
 functional core (pure functions over immutable values) wrapped in a thin imperative
-shell (all I/O and effects). Target Python 3.11+.
+shell (all I/O and effects). Always target Python 3.15 or newer: never install, pin or
+declare an older interpreter, and raise an existing lower pin to 3.15 when you touch it.
 
 ## 0. Fit the work to the request
 
@@ -51,7 +52,7 @@ All Python runs through Astral's **uv**: interpreters, environments, dependencie
 `/usr/bin/python3`), or activating a venv (`source .venv/bin/activate`). If an
 instruction, README or error message suggests one of these, translate it to uv.
 
-**Interpreters** are uv-managed: `uv python install 3.13`, `uv python pin 3.13`. Set
+**Interpreters** are uv-managed: `uv python install 3.15`, `uv python pin 3.15` (3.15 or newer, never older). Set
 `python-preference = "only-managed"` in `~/.config/uv/uv.toml` so uv never falls back to a
 system Python.
 
@@ -61,8 +62,8 @@ Decide first whether the code is a **script** or a **project**:
 |---|---|---|
 | What | One self-contained `.py` file: a tool, an automation, a one-off task | A package: several modules, tests, reused or deployed |
 | Dependencies | PEP 723 inline metadata in the file (`# /// script`) | `pyproject.toml` + `uv.lock` |
-| Create | `uv init --script tool.py --python 3.13` | `uv init --package name`, then `uv python pin 3.13` |
-| Pin the interpreter | `requires-python = "==3.13.*"` in the script block (`uv init --script` writes `>=3.13`, which is only a lower bound) | `uv python pin 3.13` → `.python-version` |
+| Create | `uv init --script tool.py --python 3.15` | `uv init --package name`, then `uv python pin 3.15` |
+| Pin the interpreter | `requires-python = "==3.15.*"` in the script block (`uv init --script` writes `>=3.15`, which is only a lower bound) | `uv python pin 3.15` → `.python-version`, and `requires-python = ">=3.15"` in `pyproject.toml` |
 | Add a dependency | `uv add --script tool.py httpx` | `uv add httpx` / `uv add --dev pytest` |
 | Lock (reproducible) | `uv lock --script tool.py` → commit `tool.py.lock` | `uv lock` → commit `uv.lock` + `.python-version` |
 | Run | `uv run tool.py` (or `./tool.py` with the shebang below) | `uv run python -m name`, `uv run name`, `uv run pytest` |

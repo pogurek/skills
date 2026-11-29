@@ -38,7 +38,7 @@ block and uses `uvx` plus the script's own environment.
 
 ## Tools
 
-The skill's own tools are uv scripts (stdlib only, Python 3.11+):
+The skill's own tools are uv scripts (stdlib only, Python 3.15+):
 
     uv run .claude/skills/python/scripts/check_fp.py src                  # fp/determinism lint
     uv run .claude/skills/python/scripts/check_fp.py --list-rules
