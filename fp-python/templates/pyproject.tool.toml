@@ -1,0 +1,68 @@
+# fp-python: tool configuration. Merge into your project's pyproject.toml.
+#
+# Shell modules (allowed to do I/O, read the clock, env, print) are listed
+# once in [tool.fp-python].shell and mirrored in ruff's per-file-ignores.
+# Convention: src/<pkg>/shell/** plus the entry points __main__.py / cli.py.
+# Globs are relative to the directory holding pyproject.toml; ** matches any depth.
+
+[tool.fp-python]
+shell = ["**/shell/**", "**/__main__.py", "**/cli.py"]
+exclude = ["tests/**", "**/migrations/**"]
+ignore = []
+# Bases allowed by FP007 and trusted as frozen by FP006 when defined in another module.
+# FrozenModel is the shared pydantic base recommended by the skill.
+allowed-bases = ["FrozenModel"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.format]
+line-ending = "lf"
+
+[tool.ruff.lint]
+select = [
+    "F", "E", "W",   # pyflakes, pycodestyle
+    "I",             # import sorting
+    "UP",            # modern syntax for the target Python
+    "B",             # bugbear: mutable defaults, loop-variable closures, raise-from, ...
+    "A",             # shadowing builtins
+    "C4",            # comprehensions
+    "SIM", "RET", "PIE", "FURB", "PERF",
+    "PL",            # pylint: global statements, redefined loop names, ...
+    "RUF",           # incl. RUF012 mutable class defaults, RUF009 call in dataclass default
+    "PTH",           # pathlib over os.path
+    "DTZ",           # timezone-aware datetimes only
+    "BLE",           # no blind `except Exception` (allowed in shell, below)
+    "TRY",           # exception hygiene
+    "S",             # security, incl. S110 try-except-pass, S101 assert
+    "T20",           # no print() outside the shell
+    "ARG",           # unused arguments
+    "ERA",           # commented-out code
+    "N",             # naming
+    "FBT",           # no boolean positional args: use keyword-only
+    "ANN",           # annotations everywhere (feeds ty)
+]
+ignore = [
+    "PLR2004",       # magic values: too noisy
+    "PLR0913",       # many args is normal when effects are passed explicitly
+    "TRY003",        # messages in raise are fine
+    "S311",          # randomness: covered by fp-python DT001 with seeded-rng semantics
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/shell/**" = ["T20", "BLE001"]
+"**/__main__.py" = ["T20", "BLE001"]
+"**/cli.py" = ["T20", "BLE001"]
+"tests/**" = ["S101", "ANN", "PLR2004", "FBT", "E501"]
+
+[tool.ruff.lint.pep8-naming]
+# model_validator(mode="after") is an instance method, so it is not listed here
+classmethod-decorators = ["pydantic.field_validator"]
+
+[tool.ty.rules]
+all = "error"
+
+[tool.pytest.ini_options]
+addopts = ["--strict-markers", "-p", "no:randomly"]
+testpaths = ["tests"]

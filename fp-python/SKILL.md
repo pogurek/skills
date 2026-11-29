@@ -1,0 +1,187 @@
+---
+name: fp-python
+description: Functional, deterministic Python coding standard built on Astral uv, ruff and ty plus pydantic. Pure core with an imperative shell, immutable data (frozen pydantic models and dataclasses, tuples, frozenset, Mapping), effects passed in explicitly (rng, clock, settings), deterministic ordering and serialization, exceptions for errors. Use whenever writing, modifying, refactoring or reviewing Python code in this project, including small edits, when adding dependencies or running Python tools, and whenever the user mentions reproducibility, determinism, purity, side effects, immutability or validation.
+---
+
+# Functional, deterministic Python
+
+Goal: **same inputs → same outputs, byte for byte, on every run.** The way there is a
+functional core (pure functions over immutable values) wrapped in a thin imperative
+shell (all I/O and effects). Target Python 3.11+.
+
+## 1. Toolchain: always uv, ruff, ty
+
+- **uv manages everything:** environments, dependencies, the Python version, running code.
+  Never use `pip`, `python -m venv`, `poetry`, `conda`, or a bare `python` for project code.
+  - new project: `uv init --package <name>`, then `uv python pin 3.13`
+  - dependencies: `uv add pydantic`, dev tools: `uv add --dev ruff ty pytest hypothesis`
+  - run anything: `uv run python -m pkg`, `uv run pytest`, `uv run ruff ...`
+  - `uv.lock` and `.python-version` are committed. CI uses `uv sync --locked`.
+  - one-off scripts: inline metadata (`# /// script`) plus `uv run script.py`
+- **ruff** formats and lints. **ty** checks types. Configuration lives in `pyproject.toml`. If it's
+  missing, merge `templates/pyproject.tool.toml` from this skill.
+- Details and the command reference: `references/tooling.md`.
+
+## 2. Libraries
+
+Preferred, and pre-approved to add with `uv add`:
+
+| Need | Use |
+|---|---|
+| Validating/parsing external data, schemas, serialization | **pydantic** (v2) |
+| Settings from env/files | **pydantic-settings** (shell only) |
+| Tests | **pytest**, **hypothesis** (property tests for pure functions) |
+
+Use the standard library where it does the job (`dataclasses`, `itertools`, `functools`,
+`decimal`, `pathlib`). Before adding any other dependency, say why and ask the user.
+
+## 3. Core and shell
+
+- **Core:** pure functions. Output depends only on the arguments. No I/O, no clock,
+  no randomness unless a seeded generator is passed in, no env/settings reads, no
+  mutation of anything the caller can see.
+- **Shell:** entry points, CLI, adapters for files/network/databases, settings. It reads the
+  world, validates it into models, calls the core, writes results. Keep it thin.
+- Shell modules live in `<pkg>/shell/`, `__main__.py`, or `cli.py`. They're listed in
+  `[tool.fp-python].shell` and ruff's per-file-ignores. A one-off shell file can be marked with a
+  `# fp: shell` comment. The shell is exempt from the effect rules, **never** from
+  the ordering rules.
+- Dependency direction: the shell imports the core. The core never imports the shell.
+
+## 4. Data
+
+- **At the boundary** (anything parsed from or serialized to the outside), use pydantic models:
+  `model_config = ConfigDict(frozen=True, extra="forbid")`. Use one shared `FrozenModel`
+  base per project (named `FrozenModel`, which the template already lists in
+  `[tool.fp-python].allowed-bases`).
+- **Inside the core**, use frozen pydantic models or `@dataclass(frozen=True, slots=True)`.
+  Prefer dataclasses for hot inner values (cheaper to construct).
+- Fields are immutable types only: scalars, `str`, `Decimal`, `tuple[...]`,
+  `frozenset[...]`, other frozen records, enums. Mappings are annotated `Mapping[K, V]`.
+  Never use `list`/`dict`/`set` field types.
+- Updates: dataclasses use `dataclasses.replace(rec, x=...)`. For pydantic,
+  `m.model_copy(update=...)` **skips validation**, so when the new values aren't already trusted
+  use `Model.model_validate({**m.model_dump(), **changes})`.
+- Variants are tagged unions: one frozen record per case, `X | Y`, handled with `match`
+  (pydantic: a discriminated union with a `Literal` tag field).
+- Module-level constants are immutable: `tuple`, `frozenset`, `MappingProxyType`, `Final`.
+- Pydantic specifics (validators, serializers, TypeAdapter, settings): `references/pydantic.md`.
+
+## 5. Functions
+
+- **Local mutation is allowed.** You may build a `list`/`dict` inside a function, then return it
+  frozen (`tuple(...)`, `frozenset(...)`, `MappingProxyType(...)`) or typed read-only.
+- **Never mutate** arguments, globals, closure variables, or attributes after construction.
+  Copy first if needed (`items = list(items)`).
+- No `global` / `nonlocal`, no mutable defaults, no boolean positional parameters
+  (use keyword-only `*, flag: bool`).
+- Fully annotate everything (ruff `ANN`, ty). Accept `Iterable`/`Sequence`/`Mapping`.
+  Return `tuple`/`frozenset`/`Mapping`.
+- Small functions composed in a readable pipeline. No deep recursion. Use
+  `functools.cache` only on pure functions with hashable args.
+- Validators (`field_validator`, `model_validator`, `__post_init__`) are pure: they check
+  and normalize, and never do I/O, read the clock, or look things up.
+
+## 6. Effects are parameters
+
+| Effect | Core receives | Shell does |
+|---|---|---|
+| Randomness | `rng: random.Random` | `random.Random(settings.seed)` |
+| Time | `now: datetime` (tz-aware UTC) | `datetime.now(UTC)` once |
+| IDs | content-derived (`hashlib`) or passed in | creates uuids/counters |
+| Settings/env | a frozen model with only the fields it needs | `Settings()` (pydantic-settings) |
+| Files/network | `str`/`bytes`/validated models | reads, then `Model.model_validate_json(raw)` |
+
+Never use `default_factory=datetime.now` / `uuid4` in models. Pass those values in.
+
+## 7. Determinism rules (purity alone doesn't guarantee these)
+
+- **Sets have no stable order.** Use `sorted(...)` before any iteration that can reach output.
+  **Pydantic serializes `frozenset` fields in set order**, so add a `field_serializer`
+  that sorts, or store a sorted `tuple`.
+- **Filesystem listings are unordered.** Wrap them in `sorted()`. With `os.walk`, sort `dirnames`
+  in place and iterate `sorted(filenames)`.
+- **Sort keys must be total** (`key=lambda r: (r.score, r.id)`). No NaN in sorted data.
+- **Don't use `hash()`/`id()` for anything persistent or ordered.** Use `hashlib`/`zlib.crc32`.
+- **Canonical output:** `json.dumps(m.model_dump(mode="json"), sort_keys=True,
+  separators=(",", ":"), ensure_ascii=False)`. Files: `encoding="utf-8", newline="\n"`.
+- **Floats:** use a fixed summation order, `math.fsum` for order-independent totals, and
+  `Decimal` for money.
+- **Concurrency:** merge results in input order (`Executor.map`). Never use `as_completed`
+  or `imap_unordered`.
+- **Environment:** depend only on `uv.lock` and the pinned Python version. Never on the locale,
+  local timezone, cwd, or absolute paths in output.
+- Every source of nondeterminism with its fix: `references/determinism.md`.
+
+## 8. Errors: exceptions
+
+- Raise for failures. Return `T | None` only for ordinary absence (lookups).
+- One `errors.py`: a base `class AppError(Exception)` plus specific subclasses.
+- Pydantic `ValidationError` is caught where parsing happens (boundary/parse layer) and
+  re-raised as a domain error: `raise ParseError(...) from err`.
+- The core never catches broadly. `except Exception` belongs only at the top of the shell.
+- Never swallow exceptions. Never use them for normal control flow. Don't use `assert` for validation.
+- Details: `references/errors.md`.
+
+## 9. Workflow
+
+1. Before writing, decide which parts are core and which are shell. Put effects in the shell.
+2. Write the types first (models, unions, errors), then pure functions, then the shell.
+3. After each change, run (the hook does this per file if installed):
+   ```
+   uv run ruff format && uv run ruff check --fix
+   uv run ty check
+   uv run <skill-dir>/scripts/check_fp.py src
+   uv run pytest
+   ```
+   Fix every finding. Don't silence ruff or ty with `noqa`/`ty: ignore` without a reason
+   comment.
+4. For anything that produces output, verify determinism:
+   `uv run <skill-dir>/scripts/check_determinism.py --runs 3 --output out/ -- uv run python -m pkg`
+5. Tests: pure functions get plain input/output tests and hypothesis property tests
+   (e.g. "the result doesn't depend on input order"). Load a hypothesis profile with
+   `derandomize=True` so test runs are reproducible. If you need mocks, the function isn't
+   pure: move the effect to the shell.
+
+## 10. Suppressions (fp-python linter)
+
+```python
+started = time.monotonic()  # fp: allow[DT002] timing for log only, not in output
+```
+
+A suppression without a reason is itself reported (FP000). Prefer moving code to the shell.
+
+## 11. fp-python linter rules (`scripts/check_fp.py`)
+
+These cover what ruff and ty don't. Configured via `[tool.fp-python]` in pyproject.toml.
+
+| Rule | Checks |
+|---|---|
+| FP001 | `global` / `nonlocal` |
+| FP002 | mutable default argument |
+| FP003 | mutating a function argument (item/attr assignment, `.append`, `.update`, ...) |
+| FP004 | mutating `self` attributes outside `__init__`/`__post_init__` |
+| FP005 | mutable module/class-level state, `default_factory=list` |
+| FP006 | dataclass or pydantic model not frozen |
+| FP007 | class inheritance (exceptions, Enum, NamedTuple, Protocol, pydantic bases, `allowed-bases` OK) |
+| FP008 | `list`/`dict`/`set` field types |
+| DT001 | unseeded or global randomness |
+| DT002 | wall clock, including `default_factory=datetime.now` (shell exempt) |
+| DT003 | uuid1/uuid4, `secrets`, `os.urandom` (shell exempt) |
+| DT004 | filesystem listing not wrapped in `sorted()` |
+| DT005 | iterating a set without `sorted()` |
+| DT006 | `hash()` / `id()` |
+| DT007 | completion-order concurrency |
+| DT009 | `os.environ`/`os.getenv`, `BaseSettings` outside the shell (shell exempt) |
+
+The linter is heuristic. The rules in this document apply even where it can't see a violation.
+
+## References (read when relevant)
+
+- `references/tooling.md`: uv/ruff/ty commands, project setup, CI, hook install.
+- `references/pydantic.md`: frozen models, validators, discriminated unions, TypeAdapter,
+  deterministic serialization, settings.
+- `references/patterns.md`: before/after refactors and the core/shell layout.
+- `references/determinism.md`: every source of nondeterminism with its fix.
+- `references/errors.md`: exception design and handling in the shell.
+- `references/performance.md`: when copying or validation is too slow.
