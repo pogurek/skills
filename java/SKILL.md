@@ -193,7 +193,10 @@ In domain models, check exactly these and nothing else:
    record cannot be built invalid either. A component with its own rule in the prompt keeps only that rule (a stock
    item's quantity "is never negative", so `StockItem` checks `quantity < 0`, and zero stays allowed).
 4. Every rule the prompt states (limits, "never negative", "greater than zero", required state).
-5. Currency agreement between `Money` values, as in the reference.
+5. Currency agreement between `Money` values, checked exactly once. `Money.add` and `Money.subtract` already check
+   it, so an operation that passes the argument straight into them (`deposit`, `withdraw`) adds no check of its own.
+   An operation checks it itself only when it stores the `Money` without doing arithmetic on it first
+   (`Order.addLine` storing a line, `Cart.addLine` storing a price), using the "another currency" template.
 
 Do not add anything else, even when it seems prudent: no format or checksum validation (IBAN, ISBN, email), no
 length limits, no trimming or case normalisation, no overflow guards, no date-ordering checks, no rejecting a
@@ -222,7 +225,7 @@ if (name.isBlank()) {
 | list size limit | `"x must have at most " + MAX_X + " elements"` |
 | limit reached (state rule) | `IllegalStateException("<entity> must have at most " + MAX_X + " <noun phrase>")`, checked with `>=` before adding |
 | item not found | `IllegalStateException("<entity> must have a <item> for " + key)` |
-| `Money` argument in another currency | `IllegalArgumentException("<parameter> currency must be " + currency)`, named after the parameter whose currency is checked (`line currency…` in `Order.addLine(OrderLine line)`, `price currency…` for `Money price`) |
+| `Money` argument in another currency (only where the argument is stored, not passed to `Money` arithmetic; see validation rule 5) | `IllegalArgumentException("<parameter> currency must be " + currency)`, named after the parameter whose currency is checked (`line currency…` in `Order.addLine(OrderLine line)`, `price currency…` for `Money price`) |
 | subtraction would go below zero | `IllegalStateException("<component> must not become negative")`, checked in the operation before building the new instance (`"balance must not become negative"`, `"quantity must not become negative"`) |
 | wrong state (enum status) | `IllegalStateException("<entity> must be " + expected + " but was " + status)` via a private `requireStatus(...)` |
 | wrong state (sealed status) | `IllegalStateException("<entity> must be <state in lowercase words> but was " + status)` via a private `require<State>()` per required state (`requireOpen()`), checked with `instanceof` |
