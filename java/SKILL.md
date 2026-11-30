@@ -253,8 +253,10 @@ The response varies between runs far more than the code does, so its shape is fi
 4. Only when the user reported bugs: one line per reported bug, in the order the user named them, saying what caused
    it and what replaced it (`Summary order: lines were in a HashMap; they are now a List in insertion order.`).
    Nothing else about internals.
-5. Only when something is left for the user to finish (a delete or a command that was blocked): one line saying
-   exactly what, e.g. `Delete Cart.java in the project root; removing it was blocked.`
+5. Only when the work deleted a file of the user's (the original a refactor replaces): one line naming it, e.g.
+   `Deleted Cart.java from the project root.` Only when something is left for the user to finish (a delete or a
+   command that was blocked): one line saying exactly what, e.g. `Delete Cart.java in the project root; removing it
+   was blocked.`
 6. For a refactor only: a list of the public API changes callers must make (renamed or removed methods, changed
    parameter or return types, new constructor arguments, calls that now throw where they did nothing before), one
    per line, and nothing about internals.
@@ -264,3 +266,7 @@ complete file in a ```java block.
 
 Nothing else unless the user asked for an explanation: no design notes, no "choices I made", no summary of how the
 model works, no "possible improvements" or alternatives.
+
+Every part is plain lines: no headings, no bold or italic labels, no nested bullets. Each bug or API change is one
+line, however much it changes (`add(String, int, double)` → `addLine(Sku, int, Money)`; throws on a non-positive
+quantity or price or another currency). The API-change list may start with the single line `API changes:`.
