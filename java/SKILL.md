@@ -192,7 +192,10 @@ In domain models, check exactly these and nothing else:
    `quantity` and `price`), that record's compact constructor checks the same rule with the same message, so the
    record cannot be built invalid either. A component with its own rule in the prompt keeps only that rule (a stock
    item's quantity "is never negative", so `StockItem` checks `quantity < 0`, and zero stays allowed).
-4. Every rule the prompt states (limits, "never negative", "greater than zero", required state).
+4. Every rule the prompt states (limits, "never negative", "greater than zero", required state). Write each check
+   as the direct negation of the prompt's wording, never as an equivalent that only holds because of another rule:
+   "can be closed with a zero balance" → `if (!balance.isZero())`, not `if (balance.isPositive())`, even though the
+   balance can never be negative.
 5. Currency agreement between `Money` values, checked exactly once. `Money.add` and `Money.subtract` already check
    it, so an operation that passes the argument straight into them (`deposit`, `withdraw`) adds no check of its own.
    An operation checks it itself only when it stores the `Money` without doing arithmetic on it first
