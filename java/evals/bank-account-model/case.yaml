@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: bank-account-model
+expected_outcome: |
+  Package com.example.account with BankAccount, BankAccountStatus, Iban and Money. BankAccount is a record with `Iban id` first, a static `open` factory, and alphabetical public methods close, deposit, freeze, unfreeze, withdraw. Money follows the reference record (BigDecimal + Currency, scale normalised) with only the members needed. Withdrawing below zero throws "balance must not become negative"; wrong state goes through a private requireStatus.

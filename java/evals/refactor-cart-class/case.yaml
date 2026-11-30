@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: refactor-cart-class
+expected_outcome: |
+  Cart.java becomes canonical Java in package com.example.cart: an immutable Cart record with a CartId, a List of lines, a status enum and Money (BigDecimal + Currency) instead of double; no HashMap, streams, lambdas, var or getters; checkout takes the date as a parameter. Behaviour is kept (adding an existing SKU increases its quantity, remove, total, summary in insertion order, checkout only when non-empty), nothing new is added, and the response says how the public API changed.
+context:
+  scaffold_script: place-files.sh

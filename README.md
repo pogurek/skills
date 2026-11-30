@@ -8,6 +8,7 @@ tuned to how I work. You're welcome to use or adapt them.
 
 | Skill | What it does |
 |---|---|
+| [java](java/) | Canonical Java 26+: the same prompt yields the same code every time (files, names, member order, idioms, formatting). Records, sealed interfaces, no streams/lambdas/`var`, fixed validation messages; reference templates for domain models and S-expression parsers, enforced by a checker script. |
 | [python](python/) | Functional, deterministic Python. All Python, scripts and projects, runs through Astral uv, never pip or a system interpreter. ruff + ty for static analysis, pydantic at the boundaries. Pure core / imperative shell and immutable data, enforced by a linter and an edit hook. |
 
 ## Using a skill

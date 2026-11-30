@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: warehouse-inventory-model
+expected_outcome: |
+  Package com.example.inventory with Sku, StockItem, Warehouse, WarehouseId. Behaviour lives on Warehouse (receive, ship); StockItem only validates. No factory, because the prompt names no creation verb. The limit is MAX_SKUS = 100. Shipping too much throws "quantity must not become negative". Updates use the reference index loop with `StockItem item = newItems.get(index);`.

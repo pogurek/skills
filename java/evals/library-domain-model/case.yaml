@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: library-domain-model
+expected_outcome: |
+  Package com.example.library with one top-level type per file: Book, Isbn, Loan, Member, MemberId (authors and the member's name stay plain Strings). Member is an immutable record with `MemberId id` first, a static `join` factory, and alphabetical public methods `borrow` and `returnBook` that return new instances. The limit is `MAX_ACTIVE_LOANS = 3`, checked with >= before adding. Loan derives its due date and has `isOverdue(LocalDate date)`. No clock is read; dates are parameters.
