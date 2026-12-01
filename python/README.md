@@ -59,6 +59,7 @@ See `references/tooling.md`.
     references/errors.md          exception design
     references/performance.md     when copying or validation is too slow
     templates/pyproject.tool.toml tool config to merge into pyproject.toml
+    templates/ruff.toml           ruff config for standalone scripts (pass with --config)
     scripts/check_fp.py           AST linter (reads [tool.fp])
     scripts/check_determinism.py  multi-run PYTHONHASHSEED comparison
     scripts/hook_check.py         PostToolUse hook: ruff + ty + check_fp

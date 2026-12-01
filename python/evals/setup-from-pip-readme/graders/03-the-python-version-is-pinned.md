@@ -4,4 +4,4 @@ focus: trace
 weight: 1
 ---
 
-The Python version is pinned (.python-version file or an exact requires-python / uv python pin)
+The Python version is fixed: a .python-version file for a project, or a requires-python in the script's inline metadata block

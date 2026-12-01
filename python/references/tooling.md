@@ -34,7 +34,7 @@ uv run tool.py                           # isolated, cached environment
 ```python
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = "==3.15.*"
+# requires-python = ">=3.15"
 # dependencies = [
 #     "httpx>=0.28",
 # ]
@@ -46,15 +46,22 @@ uv run tool.py                           # isolated, cached environment
 
 - `chmod +x tool.py` once the shebang is in place, then run `./tool.py`.
 - Reproducibility: either commit `tool.py.lock`, or set `exclude-newer`. Both pin
-  what gets resolved.
+  what gets resolved. `requires-python = ">=3.15"` is a floor, so uv runs the newest
+  installed CPython 3.15+; when output must match across machines, run with an explicit
+  `uv run --python 3.15 tool.py`.
 - Static analysis for scripts (no project environment):
   ```bash
-  uvx ruff format tool.py
-  uvx ruff check --fix tool.py
+  uvx ruff format --no-cache --config <skill-dir>/templates/ruff.toml tool.py
+  uvx ruff check --fix --no-cache --config <skill-dir>/templates/ruff.toml tool.py
   uv sync --script tool.py
   uvx ty check --python "$(uv python find --script tool.py)" tool.py
   ```
   Without `--python`, ty can't see the inline dependencies and reports them as unresolved.
+  The `uv python find` path is for ty only. Don't run it as an interpreter. To try the
+  script's functions with its dependencies:
+  `uv run --with-requirements tool.py python -B -c "import tool; print(tool.f(1))"`.
+- `templates/ruff.toml` is the script version of the ruff config. Pass it with
+  `--config` rather than adding a `pyproject.toml` next to a single script.
 - When a script needs tests, multiple modules, or is imported elsewhere, convert it
   into a project (`uv init --package`, move the dependencies to `pyproject.toml`).
 

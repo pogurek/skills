@@ -128,7 +128,9 @@ IO_CALLS = frozenset({
     "os.path.exists", "os.path.isfile", "os.path.isdir", "os.path.getsize",
     "os.path.getmtime", "glob.glob", "glob.iglob",
     "json.load", "json.dump", "pickle.load", "pickle.dump", "tomllib.load",
-    "csv.reader", "csv.writer", "csv.DictReader", "csv.DictWriter",
+    # csv.reader/writer are not listed: they only wrap a file-like object, and csv has no
+    # string API, so pure code uses them over io.StringIO. The open() that feeds them is
+    # what does I/O, and it is flagged on its own.
     "sqlite3.connect", "socket.socket", "socket.create_connection",
 })
 IO_PREFIXES = ("sys.stdout.", "sys.stderr.", "sys.stdin.", "subprocess.", "shutil.",

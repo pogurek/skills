@@ -63,7 +63,7 @@ Decide first whether the code is a **script** or a **project**:
 | What | One self-contained `.py` file: a tool, an automation, a one-off task | A package: several modules, tests, reused or deployed |
 | Dependencies | PEP 723 inline metadata in the file (`# /// script`) | `pyproject.toml` + `uv.lock` |
 | Create | `uv init --script tool.py --python 3.15` | `uv init --package name`, then `uv python pin 3.15` |
-| Pin the interpreter | `requires-python = "==3.15.*"` in the script block (`uv init --script` writes `>=3.15`, which is only a lower bound) | `uv python pin 3.15` → `.python-version`, and `requires-python = ">=3.15"` in `pyproject.toml` |
+| Pin the interpreter | `requires-python = ">=3.15"` in the script block (what `uv init --script --python 3.15` writes; never a lower floor) | `uv python pin 3.15` → `.python-version`, and `requires-python = ">=3.15"` in `pyproject.toml` |
 | Add a dependency | `uv add --script tool.py httpx` | `uv add httpx` / `uv add --dev pytest` |
 | Lock (reproducible) | `uv lock --script tool.py` → commit `tool.py.lock` | `uv lock` → commit `uv.lock` + `.python-version` |
 | Run | `uv run tool.py` (or `./tool.py` with the shebang below) | `uv run python -m name`, `uv run name`, `uv run pytest` |
@@ -76,6 +76,11 @@ Decide first whether the code is a **script** or a **project**:
   doesn't silently borrow the project's environment.
 - **Ad-hoc commands:** `uv run python` (REPL), `uv run --with rich python -c "..."`
   (temporary dependency), and `uvx ruff ...` (a tool without adding it to the project).
+  To try a script's functions with its own dependencies loaded:
+  `uv run --with-requirements tool.py python -B -c "import tool; print(tool.f(1))"`.
+- **Never call an interpreter by path**, including one from `uv python find`: that path
+  exists only for ty's `--python` flag. Running it directly skips uv's environment and
+  lock, which is exactly the drift this section prevents.
 - Both scripts and projects follow every rule below: a script has a core (pure
   functions) and a shell (`main()`, argv, I/O).
 
@@ -83,12 +88,14 @@ Decide first whether the code is a **script** or a **project**:
 
 - **ruff** formats and lints. **ty** checks types. For projects they're dev dependencies
   (`uv add --dev ruff ty`) and run with `uv run ruff ...` / `uv run ty check`. For a script,
-  use `uvx ruff format tool.py`, `uvx ruff check tool.py`, and point ty at the script's own
-  environment so it sees the inline dependencies:
+  use `uvx ruff format --no-cache --config <skill-dir>/templates/ruff.toml tool.py` and
+  `uvx ruff check --fix --no-cache --config <skill-dir>/templates/ruff.toml tool.py`, and point ty at
+  the script's own environment so it sees the inline dependencies:
   `uv sync --script tool.py && uvx ty check --python "$(uv python find --script tool.py)" tool.py`.
   (Plain `uvx ty check tool.py` reports every third-party import as unresolved.)
-- Configuration lives in `pyproject.toml`. If it's missing, merge
-  `templates/pyproject.tool.toml` from this skill.
+- Configuration: a project merges `templates/pyproject.tool.toml` into its
+  `pyproject.toml`. A script uses `templates/ruff.toml` via `--config`, as above, and gets
+  no `pyproject.toml` of its own: one file stays one file.
 - Details and the command reference: `references/tooling.md`.
 
 ## 2. Libraries
@@ -193,8 +200,16 @@ Never use `default_factory=datetime.now` / `uuid4` in models. Pass those values 
 - **Don't use `hash()`/`id()` for anything persistent or ordered.** Use `hashlib`/`zlib.crc32`.
 - **Canonical output:** `json.dumps(m.model_dump(mode="json"), sort_keys=True,
   separators=(",", ":"), ensure_ascii=False)`. Files: `encoding="utf-8", newline="\n"`.
-- **Floats:** use a fixed summation order, `math.fsum` for order-independent totals, and
-  `Decimal` for money.
+- **stdout is output too.** On Windows, `print` writes CRLF. When stdout carries data
+  someone will diff, parse or save (JSON, CSV, a report), write it as bytes:
+  `sys.stdout.buffer.write(text.encode("utf-8"))`. Rich tables for a human are exempt.
+- **Floats:** use a fixed summation order, and `math.fsum` for order-independent totals.
+- **Money is `Decimal`, with a fixed number of places.** Parse from the source text
+  (`Decimal(str_value)`, never `Decimal(float)`), round once with an explicit mode
+  (`amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)` unless the domain says
+  otherwise) and state that mode to the user. Write money as `f"{amount:.2f}"` (or the
+  quantized `str`), so 129 is `"129.00"` and 0.1 is `"0.10"`. Never `normalize()` money
+  and never let `str(Decimal)` decide the number of places.
 - **Concurrency:** merge results in input order (`Executor.map`). Never use `as_completed`
   or `imap_unordered`.
 - **Environment:** depend only on `uv.lock` and the pinned Python version. Never on the locale,
@@ -225,7 +240,8 @@ Never use `default_factory=datetime.now` / `uuid4` in models. Pass those values 
    uv run pytest
 
    # script
-   uvx ruff format tool.py && uvx ruff check --fix tool.py
+   uvx ruff format --no-cache --config <skill-dir>/templates/ruff.toml tool.py
+   uvx ruff check --fix --no-cache --config <skill-dir>/templates/ruff.toml tool.py
    uv sync --script tool.py && uvx ty check --python "$(uv python find --script tool.py)" tool.py
    uv run <skill-dir>/scripts/check_fp.py tool.py
    ```

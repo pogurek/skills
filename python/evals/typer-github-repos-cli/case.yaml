@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: typer-github-repos-cli
+expected_outcome: |
+  A single uv script pinned to Python 3.15 or newer, built from the skill's approved libraries: typer for the CLI, httpx with an explicit timeout for the GitHub API, pydantic to parse the response, rich for the table. The fetching and printing live in the shell; sorting, limiting and shaping the rows are pure functions with a deterministic tie-break, so the same API response always gives the same output.

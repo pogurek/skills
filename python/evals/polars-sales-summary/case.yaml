@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: polars-sales-summary
+expected_outcome: |
+  A single uv script pinned to Python 3.15 or newer that uses polars (not pandas) for the aggregation. summary.csv is byte-identical across runs: rows sorted on a total key, revenue rounded with an explicit, stated rule (West's 3 x 2.345 = 7.035 becomes 7.04 half-up, not a float's 7.03), and ties among top products broken by product name. The transformations are pure functions over DataFrames, separate from reading sales.csv and writing the outputs.
+context:
+  scaffold_script: place-files.sh

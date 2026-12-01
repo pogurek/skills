@@ -1,4 +1,5 @@
 # python skill: tool configuration. Merge into your project's pyproject.toml.
+# For a standalone script, use templates/ruff.toml instead (same ruff rules; keep in sync).
 #
 # Shell modules (allowed to do I/O, read the clock, env, print) are listed
 # once in [tool.fp].shell and mirrored in ruff's per-file-ignores.

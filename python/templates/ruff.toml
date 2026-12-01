@@ -1,0 +1,47 @@
+# python skill: ruff configuration for a standalone uv script (no pyproject.toml).
+# Use it without copying it next to the script:
+#   uvx ruff format --no-cache --config <skill-dir>/templates/ruff.toml tool.py
+#   uvx ruff check --fix --no-cache --config <skill-dir>/templates/ruff.toml tool.py
+# Same rules as the [tool.ruff] sections of pyproject.tool.toml: keep the two in sync.
+# A script's main() prints, so T20 is off here; the fp linter still flags print() in
+# functions that aren't main() or marked `# fp: shell`.
+
+line-length = 100
+# ruff does not read a script's PEP 723 requires-python, so without this the UP rules
+# target an old Python and miss 3.15 syntax (e.g. UP040, `type X = int`).
+target-version = "py315"
+
+[format]
+line-ending = "lf"
+
+[lint]
+select = [
+    "F", "E", "W",
+    "I",
+    "UP",
+    "B",
+    "A",
+    "C4",
+    "SIM", "RET", "PIE", "FURB", "PERF",
+    "PL",
+    "RUF",
+    "PTH",
+    "DTZ",
+    "BLE",
+    "TRY",
+    "S",
+    "ARG",
+    "ERA",
+    "N",
+    "FBT",
+    "ANN",
+]
+ignore = [
+    "PLR2004",
+    "PLR0913",
+    "TRY003",
+    "S311",
+]
+
+[lint.pep8-naming]
+classmethod-decorators = ["pydantic.field_validator"]
