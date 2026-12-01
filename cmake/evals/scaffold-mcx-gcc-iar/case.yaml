@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: scaffold-mcx-gcc-iar
+expected_outcome: |
+  ./firmware is an emb project copied from the skill's scaffold: devices mcxa153 and mcxn947 only (NXP memory maps unchanged), presets gcc-11.4 and iar-9.70 only, apps sensor (all combinations) and updater (only mcxn947_cm33c0_flash) with explicit sources. The project configures and builds with the locally installed GCC 15.2 through a user preset, the static checker reports no findings, and the response says IAR and GCC 11.4 were not run and why.

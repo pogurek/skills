@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: review-legacy-cmake
+expected_outcome: |
+  The response reviews the legacy build using the skill's checker and checklist: CPU/FPU flags in the toolchain file (blocks core1 and IAR in one tree), directory-scope flags and CMAKE_C_FLAGS edits, per-build-type flags in CMake code, toolchain and build type set in CMakeLists.txt, file(GLOB), hard-coded memory map in the linker script, missing LINK_DEPENDS, the macro, missing presets and the old minimum version, each with file:line, and gives the migration order from references/review.md. No file is modified.
+context:
+  scaffold_script: place-files.sh

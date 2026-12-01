@@ -1,0 +1,48 @@
+{
+  "$origin": "NXP mcux-devices-mcx @82f9b7f2602cbba71eeca8b9ac45dc868a990ca2: MCXA/MCXA156/gcc/MCXA156_flash.ld and MCXA156_ram.ld (every MEMORY line, stack, heap), Kconfig.chip (cm33_dsp_nosau, fpv5_sp); defines from mcuxsdk-core arch/arm/cortexm/cpu_define.cmake. Memory bounds are the span of the SDK regions.",
+  "schema_version": 1,
+  "name": "mcxa156",
+  "cores": {
+    "cm33": {
+      "cpu": "cortex-m33",
+      "fpu": "fpv5-sp",
+      "dsp": true,
+      "trustzone": false,
+      "defines": ["CPU_MCXA156VLL", "MCXA156_SERIES"],
+      "memories": {
+        "flash": { "origin": "0x00000000", "length": "0x00100000", "access": "rx" },
+        "sramx": { "origin": "0x04000000", "length": "0x00002000", "access": "rwx" },
+        "sram":  { "origin": "0x20000000", "length": "0x0001E000", "access": "rwx" }
+      },
+      "placements": {
+        "flash": {
+          "template": "flash",
+          "regions": {
+            "m_interrupts": { "origin": "0x00000000", "length": "0x00000200" },
+            "m_text":       { "origin": "0x00000200", "length": "0x000FFE00" },
+            "m_data":       { "origin": "0x20000000", "length": "0x0001E000" },
+            "m_sramx0":     { "origin": "0x04000000", "length": "0x00002000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0800",
+          "heap_size": "0x0400"
+        },
+        "ram": {
+          "template": "ram",
+          "regions": {
+            "m_interrupts": { "origin": "0x20000000", "length": "0x00000200" },
+            "m_text":       { "origin": "0x20000200", "length": "0x00005E00" },
+            "m_data":       { "origin": "0x20006000", "length": "0x00018000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0800",
+          "heap_size": "0x0400"
+        }
+      }
+    }
+  }
+}

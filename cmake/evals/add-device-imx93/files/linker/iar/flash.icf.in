@@ -1,0 +1,22 @@
+/* @EMB_GENERATED_NOTE@
+ * Device @EMB_DEVICE@, core @EMB_CORE@, placement @EMB_PLACEMENT@: code runs from non-volatile
+ * memory; IAR's cstartup copies readwrite data to RAM.
+ *
+ * Origin: region literal "mem:[from X size Y]" and blocks CSTACK/HEAP follow the IAR ILINK linker
+ * configuration file documentation (EWARM 9.7x) and NXP mcux-devices-* iar/*.icf. Memory values come
+ * only from config/devices/@EMB_DEVICE@.json.
+ */
+define memory mem with size = 4G;
+
+@EMB_MEMORY@
+
+define block CSTACK with alignment = 8, size = @EMB_STACK_SIZE@ { };
+define block HEAP   with alignment = 8, size = @EMB_HEAP_SIZE@ { };
+
+initialize by copy { readwrite };
+do not initialize  { section .noinit };
+
+keep { section .intvec };
+place at start of @EMB_VECTORS_REGION@ { readonly section .intvec };
+place in @EMB_TEXT_REGION@ { readonly };
+place in @EMB_DATA_REGION@ { readwrite, block HEAP, block CSTACK };

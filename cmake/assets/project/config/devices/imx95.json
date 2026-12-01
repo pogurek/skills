@@ -1,0 +1,40 @@
+{
+  "$origin": "NXP mcux-devices-imx @55088d0cc88e2dd0c71bb7208aaf8439915560f5: i.MX95/MIMX9596/gcc/MIMX9596xxxxN_cm7_ram.ld (every MEMORY line, stack, heap), cm7/Kconfig.chip (cm7f + fpv5_dp); defines from mcuxsdk-core arch/arm/cortexm/cpu_define.cmake for part MIMX9596DVZXN. The SDK has no linker script or Kconfig for the i.MX95 Cortex-M33, so that core is not listed. Memory bounds are the span of the SDK regions.",
+  "schema_version": 1,
+  "name": "imx95",
+  "cores": {
+    "cm7": {
+      "cpu": "cortex-m7",
+      "fpu": "fpv5-dp",
+      "dsp": true,
+      "trustzone": false,
+      "defines": ["CPU_MIMX9596DVZXN_cm7", "MIMX9596_cm7_SERIES"],
+      "memories": {
+        "itcm": { "origin": "0x00000000", "length": "0x00040000", "access": "rwx" },
+        "dtcm": { "origin": "0x20000000", "length": "0x00040000", "access": "rw" },
+        "dram_rsc_tbl": { "origin": "0x88220000", "length": "0x00004000", "access": "rw" }
+      },
+      "placements": {
+        "ram": {
+          "template": "ram",
+          "regions": {
+            "m_interrupts": { "origin": "0x00000000", "length": "0x00001000" },
+            "m_text":       { "origin": "0x00001000", "length": "0x0003F000" },
+            "m_m33_suspend_ram": { "origin": "0x20000000", "length": "0x00002000" },
+            "m_a55_suspend_ram": { "origin": "0x20002000", "length": "0x00002000" },
+            "m_data":       { "origin": "0x20004000", "length": "0x0001A000" },
+            "m_ncache":     { "origin": "0x2001E000", "length": "0x00010000" },
+            "m_reserved":   { "origin": "0x2002E000", "length": "0x0000E000" },
+            "m_rsc_tbl":    { "origin": "0x2003C000", "length": "0x00004000" },
+            "m_rsc_tbl_in_dram": { "origin": "0x88220000", "length": "0x00004000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0400",
+          "heap_size": "0x0400"
+        }
+      }
+    }
+  }
+}

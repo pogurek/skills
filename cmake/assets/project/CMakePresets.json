@@ -1,0 +1,110 @@
+{
+  "$comment": "One configure preset per compiler and version: one build tree each, holding every core, placement and build type. Origin: presets schema 13 and ${configurePresetName} (CMake 4.5), Ninja Multi-Config, errors/warnings objects (CMake 4.4).",
+  "version": 13,
+  "cmakeMinimumRequired": { "major": 4, "minor": 5, "patch": 0 },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja Multi-Config",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_CONFIGURATION_TYPES": "Debug;Release",
+        "CMAKE_DEFAULT_BUILD_TYPE": "Debug",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+        "EMB_JSON_LOG_LEVEL": "VERBOSE"
+      },
+      "warnings": { "deprecated": true, "uninitialized": true, "unusedCli": true },
+      "errors": { "deprecated": true, "uninitialized": true, "nonTargetDirective": true }
+    },
+    {
+      "name": "gcc-11.4",
+      "inherits": "base",
+      "displayName": "GNU Arm GCC 11.4",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/gcc.cmake",
+      "cacheVariables": { "EMB_COMPILER_VERSION": "11.4" }
+    },
+    {
+      "name": "iar-9.50",
+      "inherits": "base",
+      "displayName": "IAR EWARM 9.50",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/iar.cmake",
+      "cacheVariables": { "EMB_COMPILER_VERSION": "9.50" }
+    },
+    {
+      "name": "iar-9.70",
+      "inherits": "base",
+      "displayName": "IAR EWARM 9.70",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/iar.cmake",
+      "cacheVariables": { "EMB_COMPILER_VERSION": "9.70" }
+    },
+    {
+      "name": "ghs-2022",
+      "inherits": "base",
+      "displayName": "Green Hills 2022 (compiler module is an empty template)",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/ghs.cmake",
+      "cacheVariables": { "EMB_COMPILER_VERSION": "2022" }
+    },
+    {
+      "name": "ghs-2025",
+      "inherits": "base",
+      "displayName": "Green Hills 2025 (compiler module is an empty template)",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/ghs.cmake",
+      "cacheVariables": { "EMB_COMPILER_VERSION": "2025" }
+    }
+  ],
+  "buildPresets": [
+    { "name": "gcc-11.4-debug", "configurePreset": "gcc-11.4", "configuration": "Debug" },
+    { "name": "gcc-11.4-release", "configurePreset": "gcc-11.4", "configuration": "Release" },
+    { "name": "iar-9.50-debug", "configurePreset": "iar-9.50", "configuration": "Debug" },
+    { "name": "iar-9.50-release", "configurePreset": "iar-9.50", "configuration": "Release" },
+    { "name": "iar-9.70-debug", "configurePreset": "iar-9.70", "configuration": "Debug" },
+    { "name": "iar-9.70-release", "configurePreset": "iar-9.70", "configuration": "Release" },
+    { "name": "ghs-2022-debug", "configurePreset": "ghs-2022", "configuration": "Debug" },
+    { "name": "ghs-2022-release", "configurePreset": "ghs-2022", "configuration": "Release" },
+    { "name": "ghs-2025-debug", "configurePreset": "ghs-2025", "configuration": "Debug" },
+    { "name": "ghs-2025-release", "configurePreset": "ghs-2025", "configuration": "Release" }
+  ],
+  "workflowPresets": [
+    {
+      "name": "gcc-11.4",
+      "steps": [
+        { "type": "configure", "name": "gcc-11.4" },
+        { "type": "build", "name": "gcc-11.4-debug" },
+        { "type": "build", "name": "gcc-11.4-release" }
+      ]
+    },
+    {
+      "name": "iar-9.50",
+      "steps": [
+        { "type": "configure", "name": "iar-9.50" },
+        { "type": "build", "name": "iar-9.50-debug" },
+        { "type": "build", "name": "iar-9.50-release" }
+      ]
+    },
+    {
+      "name": "iar-9.70",
+      "steps": [
+        { "type": "configure", "name": "iar-9.70" },
+        { "type": "build", "name": "iar-9.70-debug" },
+        { "type": "build", "name": "iar-9.70-release" }
+      ]
+    },
+    {
+      "name": "ghs-2022",
+      "steps": [
+        { "type": "configure", "name": "ghs-2022" },
+        { "type": "build", "name": "ghs-2022-debug" },
+        { "type": "build", "name": "ghs-2022-release" }
+      ]
+    },
+    {
+      "name": "ghs-2025",
+      "steps": [
+        { "type": "configure", "name": "ghs-2025" },
+        { "type": "build", "name": "ghs-2025-debug" },
+        { "type": "build", "name": "ghs-2025-release" }
+      ]
+    }
+  ]
+}

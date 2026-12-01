@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: add-device-mcxn947
+expected_outcome: |
+  The MCXN947 is added from the SDK files with both cores: core0 cortex-m33 fpv5-sp, dsp, trustzone; core1 with no FPU, no DSP, no SAU. The SDK linker-script expressions are resolved to their defaults (no QSPI XIP, no RPMsg shared memory): core0 flash m_interrupts 0x0/0x400, m_text 0x400/0xBFC00, m_data 0x20000000/0x4E000, core1 flash m_interrupts 0xC0000/0x400, m_text 0xC0400/0x3FC00, m_data 0x2004E000/0x1A000, with matching ram placements, and the choice of defaults is stated. blinky builds for the four new combinations with the gcc-15.2 preset without warnings, and the framework is unchanged.
+context:
+  scaffold_script: place-files.sh

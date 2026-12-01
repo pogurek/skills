@@ -1,0 +1,9 @@
+/* @EMB_GENERATED_NOTE@
+ * Device @EMB_DEVICE@, core @EMB_CORE@, placement @EMB_PLACEMENT@.
+ *
+ * EMPTY TEMPLATE: Green Hills linker directives for a RAM placement, to be written from a working
+ * GHS project. Available placeholders: @EMB_MEMORY@ (one line per region, rendered by
+ * emb/memory.cmake for the "ghs" family), @EMB_VECTORS_REGION@, @EMB_TEXT_REGION@,
+ * @EMB_DATA_REGION@, @EMB_STACK_SIZE@, @EMB_HEAP_SIZE@. Memory values come only from
+ * config/devices/@EMB_DEVICE@.json.
+ */

@@ -1,0 +1,20 @@
+/* @EMB_GENERATED_NOTE@
+ * Device @EMB_DEVICE@, core @EMB_CORE@, placement @EMB_PLACEMENT@: the whole image is loaded into RAM.
+ *
+ * Origin: as flash.icf.in (IAR ILINK documentation, NXP mcux-devices-* iar/*_ram.icf). Memory values
+ * come only from config/devices/@EMB_DEVICE@.json.
+ */
+define memory mem with size = 4G;
+
+@EMB_MEMORY@
+
+define block CSTACK with alignment = 8, size = @EMB_STACK_SIZE@ { };
+define block HEAP   with alignment = 8, size = @EMB_HEAP_SIZE@ { };
+
+initialize by copy { readwrite };
+do not initialize  { section .noinit };
+
+keep { section .intvec };
+place at start of @EMB_VECTORS_REGION@ { readonly section .intvec };
+place in @EMB_TEXT_REGION@ { readonly };
+place in @EMB_DATA_REGION@ { readwrite, block HEAP, block CSTACK };

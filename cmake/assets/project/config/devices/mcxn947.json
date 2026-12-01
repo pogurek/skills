@@ -1,0 +1,96 @@
+{
+  "$origin": "NXP mcux-devices-mcx @82f9b7f2602cbba71eeca8b9ac45dc868a990ca2: MCXN/MCXN947/gcc/MCXN947_cm33_core0_flash.ld, _core0_ram.ld, _core1_flash.ld, _core1_ram.ld (every MEMORY line, stack, heap), MCXN947_cm33_core*_COMMON.h and Kconfig.chip (core0: cm33 + fpv5_sp; core1: cm33_nodsp_nosau + no_fpu); defines from mcuxsdk-core arch/arm/cortexm/cpu_define.cmake. Default branches of the SDK expressions: __qspi_xip__ and __use_shmem__ undefined, so TEXT_START 0x0, TEXT_SIZE 0xC0000, RPMSG_SHMEM_SIZE 0; rpmsg_sh_mem (length 0) and m_flash_config (QSPI XIP only) are left out. Memory bounds are the span of the SDK regions.",
+  "schema_version": 1,
+  "name": "mcxn947",
+  "cores": {
+    "cm33c0": {
+      "cpu": "cortex-m33",
+      "fpu": "fpv5-sp",
+      "dsp": true,
+      "trustzone": true,
+      "defines": ["CPU_MCXN947VDF_cm33_core0", "MCXN947_cm33_core0_SERIES"],
+      "memories": {
+        "flash":    { "origin": "0x00000000", "length": "0x00200000", "access": "rx" },
+        "sramx":    { "origin": "0x04000000", "length": "0x00018000", "access": "rwx" },
+        "sram":     { "origin": "0x20000000", "length": "0x00068000", "access": "rwx" },
+        "usb_sram": { "origin": "0x400BA000", "length": "0x00001000", "access": "rw" }
+      },
+      "placements": {
+        "flash": {
+          "template": "flash",
+          "regions": {
+            "m_interrupts":  { "origin": "0x00000000", "length": "0x00000400" },
+            "m_text":        { "origin": "0x00000400", "length": "0x000BFC00" },
+            "m_core1_image": { "origin": "0x000C0000", "length": "0x00040000" },
+            "m_data":        { "origin": "0x20000000", "length": "0x0004E000" },
+            "m_flash1":      { "origin": "0x00100000", "length": "0x00100000" },
+            "m_sramx":       { "origin": "0x04000000", "length": "0x00018000" },
+            "m_usb_sram":    { "origin": "0x400BA000", "length": "0x00001000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0800",
+          "heap_size": "0x0400"
+        },
+        "ram": {
+          "template": "ram",
+          "regions": {
+            "m_interrupts":  { "origin": "0x04000000", "length": "0x00000400" },
+            "m_text":        { "origin": "0x04000400", "length": "0x00017C00" },
+            "m_core1_image": { "origin": "0x2004E000", "length": "0x0000D000" },
+            "m_data":        { "origin": "0x20000000", "length": "0x0004E000" },
+            "m_usb_sram":    { "origin": "0x400BA000", "length": "0x00001000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0800",
+          "heap_size": "0x0400"
+        }
+      }
+    },
+    "cm33c1": {
+      "cpu": "cortex-m33",
+      "fpu": "none",
+      "dsp": false,
+      "trustzone": false,
+      "defines": ["CPU_MCXN947VDF_cm33_core1", "MCXN947_cm33_core1_SERIES"],
+      "memories": {
+        "flash":    { "origin": "0x00000000", "length": "0x00200000", "access": "rx" },
+        "sram":     { "origin": "0x20000000", "length": "0x00068000", "access": "rwx" },
+        "usb_sram": { "origin": "0x400BA000", "length": "0x00001000", "access": "rw" }
+      },
+      "placements": {
+        "flash": {
+          "template": "flash",
+          "regions": {
+            "m_interrupts": { "origin": "0x000C0000", "length": "0x00000400" },
+            "m_text":       { "origin": "0x000C0400", "length": "0x0003FC00" },
+            "m_data":       { "origin": "0x2004E000", "length": "0x0001A000" },
+            "m_usb_sram":   { "origin": "0x400BA000", "length": "0x00001000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0800",
+          "heap_size": "0x0400"
+        },
+        "ram": {
+          "template": "ram",
+          "regions": {
+            "m_interrupts": { "origin": "0x2004E000", "length": "0x00000400" },
+            "m_text":       { "origin": "0x2004E400", "length": "0x0000CC00" },
+            "m_data":       { "origin": "0x2005B000", "length": "0x0000D000" },
+            "m_usb_sram":   { "origin": "0x400BA000", "length": "0x00001000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0800",
+          "heap_size": "0x0400"
+        }
+      }
+    }
+  }
+}

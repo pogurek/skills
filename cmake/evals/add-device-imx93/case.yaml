@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: add-device-imx93
+expected_outcome: |
+  A new config/devices/<name>.json for the i.MX93 Cortex-M33 transcribed exactly from sdk/MIMX9352xxxxM_ram.ld and sdk/Kconfig.chip (cortex-m33, fpv5-sp, dsp, trustzone; one ram placement with m_interrupts 0x0FFE0000/0x478, m_text 0x0FFE0478/0x1FB88, m_data 0x20003000/0x1B000, stack and heap 0x400), with an $origin note, listed in project.json devices; blinky builds for it; nothing under cmake/emb changed; the gcc-15.2 workflow preset builds with no warnings.
+context:
+  scaffold_script: place-files.sh

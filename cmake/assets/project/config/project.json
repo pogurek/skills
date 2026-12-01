@@ -1,0 +1,38 @@
+{
+  "$comment": "Project layer: options for every target. Build types must match CMAKE_CONFIGURATION_TYPES of the presets.",
+  "schema_version": 1,
+  "language_c": "c11",
+  "warnings": "all",
+  "warnings_as_errors": true,
+  "build_types": {
+    "Debug": {
+      "optimize": "debug",
+      "debug_info": true,
+      "defines": ["DEBUG"]
+    },
+    "Release": {
+      "optimize": "size",
+      "debug_info": true,
+      "defines": ["NDEBUG"]
+    }
+  },
+  "defines": [],
+  "flags": {
+    "$comment": "Origin: section garbage collection and newlib-nano/nosys come from NXP mcuxsdk-core arch/arm/configuration/mcx.cmake. -nostartfiles because bsp/startup.c replaces newlib's crt0.",
+    "GNU": {
+      "compile": ["-ffunction-sections", "-fdata-sections", "-fno-common"],
+      "link": ["-nostartfiles", "-Wl,--gc-sections", "--specs=nano.specs", "--specs=nosys.specs"]
+    },
+    "IAR": {
+      "compile": [],
+      "link": []
+    }
+  },
+  "devices": ["mcxa153", "mcxa156", "mcxn947", "imx93", "imx95"],
+  "apps": {
+    "blinky": {
+      "for": ["*"],
+      "not_for": []
+    }
+  }
+}

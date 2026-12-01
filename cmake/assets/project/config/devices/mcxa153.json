@@ -1,0 +1,48 @@
+{
+  "$origin": "NXP mcux-devices-mcx @82f9b7f2602cbba71eeca8b9ac45dc868a990ca2: MCXA/MCXA153/gcc/MCXA153_flash.ld and MCXA153_ram.ld (every MEMORY line, stack, heap), MCXA153_COMMON.h (__FPU_PRESENT 0, __DSP_PRESENT 0, __SAUREGION_PRESENT 0), Kconfig.chip (cm33_nodsp_nosau, no_fpu); defines from mcuxsdk-core arch/arm/cortexm/cpu_define.cmake. Memory bounds are the span of the SDK regions.",
+  "schema_version": 1,
+  "name": "mcxa153",
+  "cores": {
+    "cm33": {
+      "cpu": "cortex-m33",
+      "fpu": "none",
+      "dsp": false,
+      "trustzone": false,
+      "defines": ["CPU_MCXA153VLH", "MCXA153_SERIES"],
+      "memories": {
+        "flash": { "origin": "0x00000000", "length": "0x00020000", "access": "rx" },
+        "sramx": { "origin": "0x04000000", "length": "0x00002000", "access": "rwx" },
+        "sram":  { "origin": "0x20000000", "length": "0x00006000", "access": "rw" }
+      },
+      "placements": {
+        "flash": {
+          "template": "flash",
+          "regions": {
+            "m_interrupts": { "origin": "0x00000000", "length": "0x00000200" },
+            "m_text":       { "origin": "0x00000200", "length": "0x0001FE00" },
+            "m_data":       { "origin": "0x20000000", "length": "0x00006000" },
+            "m_sramx0":     { "origin": "0x04000000", "length": "0x00002000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0800",
+          "heap_size": "0x0400"
+        },
+        "ram": {
+          "template": "ram",
+          "regions": {
+            "m_interrupts": { "origin": "0x04000000", "length": "0x00000200" },
+            "m_text":       { "origin": "0x04000200", "length": "0x00001E00" },
+            "m_data":       { "origin": "0x20000000", "length": "0x00006000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0800",
+          "heap_size": "0x0400"
+        }
+      }
+    }
+  }
+}

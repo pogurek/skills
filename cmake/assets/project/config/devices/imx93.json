@@ -1,0 +1,36 @@
+{
+  "$origin": "NXP mcux-devices-imx @55088d0cc88e2dd0c71bb7208aaf8439915560f5: i.MX93/MIMX9352/gcc/MIMX9352xxxxM_ram.ld (every MEMORY line, stack, heap; the SDK has no flash placement for this core), cm33/Kconfig.chip (cm33 + fpv5_sp, DSP y, SAU y); defines from mcuxsdk-core arch/arm/cortexm/cpu_define.cmake for part MIMX9352DVVXM. Memory bounds are the span of the SDK regions.",
+  "schema_version": 1,
+  "name": "imx93",
+  "cores": {
+    "cm33": {
+      "cpu": "cortex-m33",
+      "fpu": "fpv5-sp",
+      "dsp": true,
+      "trustzone": true,
+      "defines": ["CPU_MIMX9352DVVXM_cm33", "MIMX9352_cm33_SERIES"],
+      "memories": {
+        "tcm_code": { "origin": "0x0FFE0000", "length": "0x00020000", "access": "rwx" },
+        "tcm_sys":  { "origin": "0x20000000", "length": "0x0001F000", "access": "rw" }
+      },
+      "placements": {
+        "ram": {
+          "template": "ram",
+          "regions": {
+            "m_interrupts": { "origin": "0x0FFE0000", "length": "0x00000478" },
+            "m_text":       { "origin": "0x0FFE0478", "length": "0x0001FB88" },
+            "m_m33_suspend_ram": { "origin": "0x20000000", "length": "0x00002000" },
+            "m_a55_suspend_ram": { "origin": "0x20002000", "length": "0x00001000" },
+            "m_data":       { "origin": "0x20003000", "length": "0x0001B000" },
+            "m_rsc_tbl":    { "origin": "0x2001E000", "length": "0x00001000" }
+          },
+          "vectors": "m_interrupts",
+          "text": "m_text",
+          "data": "m_data",
+          "stack_size": "0x0400",
+          "heap_size": "0x0400"
+        }
+      }
+    }
+  }
+}
